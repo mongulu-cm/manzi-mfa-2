@@ -215,6 +215,18 @@ Dans LinkedIn Developers, ouvrir l'application puis **Auth → Authorized redire
 
 Pour publier la connexion LinkedIn, déployer d'abord les migrations Supabase, puis la confidentialité sur la vitrine, puis la plateforme pour activer l'interface de connexion. En cas de problème, revenir à la version précédente du Worker sans supprimer les comptes ni les profils ; corriger la base par une migration suivante.
 
+## Profils de mentorat (F-003)
+
+À la première connexion, le middleware global `onboarding.global.ts` envoie vers `/onboarding` tout utilisateur dont le profil n’est pas complet (`is_onboarded = false`) ; un profil complet qui ouvre `/onboarding` revient sur `/`. Le parcours comporte quatre écrans : rôle, identité, parcours (métier, années d’expérience, entreprise ou école, LinkedIn facultatif) et expertise (technologies facultatives). L’étape courante figure dans l’URL (`?etape=`) ; une étape dont les précédentes ne sont pas valides n’est pas accessible.
+
+Rien n’est écrit en base avant « Finaliser mon profil ». Le brouillon reste dans `sessionStorage` (`manzi:profile-draft:<id utilisateur>`), effacé après l’enregistrement et à la déconnexion. L’enregistrement appelle `public.complete_profile` avec la session de l’utilisateur : une seule instruction `UPDATE`, sous la RLS existante, qui passe `is_onboarded` à `true`. Un second appel est refusé (`profile_already_completed`) ; la modification du profil relèvera de F-004. Les échecs sont signalés à Sentry avec leur code seulement, sans valeur saisie.
+
+La base garantit l’absence de profil partiel : la contrainte `profiles_onboarded_complete` refuse un profil complet sans rôle, nom, métier, entreprise ou école et années d’expérience, quel que soit le chemin d’écriture.
+
+**Référentiel des technologies.** `public.tech_skills` (slug, libellé, catégorie, ordre, `is_active`) est lisible par les utilisateurs connectés et modifiable seulement par `service_role`. `profiles.skills` contient des slugs ; le trigger `tr_profiles_skills_in_catalog` refuse un slug inconnu ou retiré, sauf s’il figurait déjà dans le profil. Pour ajouter une technologie, écrire une migration de données sur le modèle de `supabase/migrations/*_seed_tech_skills.sql` ; pour en retirer une, passer `is_active` à `false` plutôt que supprimer la ligne. Les membres peuvent proposer une technologie manquante par e-mail depuis l’étape « Expertise ».
+
+Tests : `tests/unit/profile-completion.test.ts` et `profile-draft.test.ts`, stories `apps/plateforme/stories/onboarding/` et `profile/`, pgTAP `supabase/tests/tech_skills.test.sql` et `complete_profile.test.sql`, scénarios E2E « F-003 » de `tests/e2e/sites.test.mjs`.
+
 ## Notifications email (F-008)
 
 Le module `apps/plateforme/server/notifications/` envoie au mentor et au mentoré un email lors de la création ou de la modification d’un Quick Chat. Il ne lit pas la base pour reconstituer l’échange : l’appelant (F-007) fournit un événement complet, avec les adresses lues côté serveur dans Supabase Auth, et une `version` incrémentée à chaque modification. Spécification : `docs/superpowers/specs/2026-10-23-f-008-notifications-email-design.md`.
