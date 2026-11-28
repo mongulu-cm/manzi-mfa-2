@@ -10,13 +10,15 @@ INSERT INTO auth.users (id, email) VALUES
   ('b0000000-0000-0000-0000-000000000003', 'draft@example.invalid'),
   ('b0000000-0000-0000-0000-000000000004', 'inactive@example.invalid');
 UPDATE public.profiles SET role = 'mentor', is_onboarded = true,
-  headline = 'Mentor', resume_url = 'private/cv.pdf', linkedin_url = 'https://linkedin.com/in/private'
+  display_name = 'Mentor', headline = 'Mentor', company_or_school = 'Mongulu', years_of_experience = 8, resume_url = 'private/cv.pdf', linkedin_url = 'https://linkedin.com/in/private'
   WHERE id = 'b0000000-0000-0000-0000-000000000001';
-UPDATE public.profiles SET role = 'mentee', is_onboarded = true
+UPDATE public.profiles SET role = 'mentee', is_onboarded = true,
+  display_name = 'Lecteur', headline = 'Étudiant', company_or_school = 'Université', years_of_experience = 0
   WHERE id = 'b0000000-0000-0000-0000-000000000002';
 UPDATE public.profiles SET role = 'mentor'
   WHERE id = 'b0000000-0000-0000-0000-000000000003';
-UPDATE public.profiles SET role = 'mentor', is_onboarded = true, is_active = false
+UPDATE public.profiles SET role = 'mentor', is_onboarded = true, is_active = false,
+  display_name = 'Inactif', headline = 'Mentor', company_or_school = 'Mongulu', years_of_experience = 5
   WHERE id = 'b0000000-0000-0000-0000-000000000004';
 
 SET LOCAL ROLE authenticated;

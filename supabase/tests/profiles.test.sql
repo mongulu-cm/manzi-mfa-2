@@ -46,7 +46,7 @@ SELECT throws_ok($$UPDATE public.profiles SET skills=ARRAY[''] WHERE id = (SELEC
 SELECT throws_ok($$UPDATE public.profiles SET skills=ARRAY[E' \t\n'] WHERE id = (SELECT auth.uid())$$, '23514', NULL, 'Compétence blanche refusée');
 SELECT throws_ok($$UPDATE public.profiles SET skills=ARRAY[NULL]::text[] WHERE id = (SELECT auth.uid())$$, '23514', NULL, 'Compétence NULL refusée');
 SELECT throws_ok($$UPDATE public.profiles SET skills=ARRAY[['ts', 'vue']] WHERE id = (SELECT auth.uid())$$, '23514', NULL, 'Compétences multidimensionnelles refusées');
-SELECT lives_ok($$UPDATE public.profiles SET skills=ARRAY[repeat('👋', 50)] WHERE id = (SELECT auth.uid())$$, 'Compétence de 50 caractères acceptée');
+SELECT lives_ok($$UPDATE public.profiles SET skills=ARRAY['typescript', 'vuejs'] WHERE id = (SELECT auth.uid())$$, 'Compétences du référentiel acceptées');
 SELECT lives_ok($$UPDATE public.profiles SET role='mentee', years_of_experience=10, linkedin_url='https://www.linkedin.com/in/test' WHERE id = (SELECT auth.uid())$$, 'Valeurs valides acceptées');
 SELECT throws_ok($$UPDATE public.profiles SET created_at = now() WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'created_at non modifiable');
 SELECT throws_ok($$UPDATE public.profiles SET id = gen_random_uuid() WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'id non modifiable');
@@ -55,9 +55,9 @@ SELECT throws_ok($$DELETE FROM public.profiles$$, '42501', NULL, 'Suppression cl
 SELECT throws_ok($$SELECT private.create_profile()$$, '42501', NULL, 'Fonction privée inaccessible');
 RESET ROLE;
 
-UPDATE public.profiles SET role='mentor', is_onboarded=true, is_active=true WHERE id='a0000000-0000-0000-0000-000000000002';
+UPDATE public.profiles SET role='mentor', display_name='Mentor', headline='Architecte', company_or_school='Mongulu', years_of_experience=8, is_onboarded=true, is_active=true WHERE id='a0000000-0000-0000-0000-000000000002';
 UPDATE public.profiles SET role='mentor', is_onboarded=false WHERE id='a0000000-0000-0000-0000-000000000003';
-UPDATE public.profiles SET role='mentee', is_onboarded=true WHERE id='a0000000-0000-0000-0000-000000000004';
+UPDATE public.profiles SET role='mentee', display_name='Mentoré', headline='Étudiant', company_or_school='Université', years_of_experience=0, is_onboarded=true WHERE id='a0000000-0000-0000-0000-000000000004';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-000000000001', true);
 SELECT is((SELECT count(*)::integer FROM public.profiles WHERE id='a0000000-0000-0000-0000-000000000002'), 0, 'Profil brut du mentor tiers invisible');
