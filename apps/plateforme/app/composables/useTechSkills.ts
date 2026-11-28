@@ -5,12 +5,10 @@ export function useTechSkills() {
   const status = useState<'idle' | 'loading' | 'ready' | 'error'>('tech-skills-status', () => 'idle')
 
   async function load() {
-    if (status.value === 'loading' || status.value === 'ready') return
+    if (['loading', 'ready'].includes(status.value)) return
     status.value = 'loading'
     try {
-      const client = useNuxtApp().$supabase
-      if (!client) throw new Error('supabase_unavailable')
-      skills.value = await loadTechSkills(client)
+      skills.value = await loadTechSkills(useNuxtApp().$supabase)
       status.value = 'ready'
     }
     catch {

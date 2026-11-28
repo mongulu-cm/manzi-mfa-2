@@ -45,6 +45,7 @@ defineEmits<{ retry: [], logout: [] }>()
           {{ email || 'Adresse e-mail non disponible' }}
         </dd>
       </dl>
+      <slot />
     </template>
     <template v-if="error">
       <UAlert

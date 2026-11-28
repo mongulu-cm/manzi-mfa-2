@@ -40,6 +40,9 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 - **Card Background** (`#FAFAF8`): Default card surface; near-white with slight warmth
 - **Section Divider** (`#E0DDD4`): Horizontal rules and subtle content separation
 
+### Status
+- **Error Red** (`#B42318`): Messages d’erreur de formulaire et alertes ; token Nuxt UI `--ui-error`. Assombri par rapport au rouge par défaut de Nuxt UI pour atteindre WCAG AA (≥ 4.5 sur blanc et crème), contrôlé par les tests a11y
+
 ## 3. Typography Rules
 
 ### Font Family

@@ -12,6 +12,7 @@ import {
   ProfileSaveError,
   profileMessages,
   profileSaveMessage,
+  saveProfile,
   type TechSkill,
 } from '../../apps/plateforme/app/utils/profile'
 
@@ -137,6 +138,27 @@ describe('completeProfile', () => {
   })
 })
 
+describe('saveProfile', () => {
+  it('retourne le profil enregistré', async () => {
+    const row = { id: 'u1', is_onboarded: true }
+    await expect(saveProfile(rpcClient({ data: row, error: null }).client, valid)).resolves.toEqual({ ok: true, profile: row })
+  })
+
+  it('retourne le code d’erreur sans lever d’exception', async () => {
+    await expect(saveProfile(rpcClient({ data: null, error: { code: 'P0002' } }).client, valid)).resolves.toEqual({ ok: false, code: 'not_found' })
+    await expect(saveProfile(null, valid)).resolves.toEqual({ ok: false, code: 'unavailable' })
+  })
+
+  it('traite une erreur inattendue comme une indisponibilité', async () => {
+    const client = {
+      rpc: vi.fn(() => {
+        throw new Error('boom')
+      }),
+    } as unknown as SupabaseClient
+    await expect(saveProfile(client, valid)).resolves.toEqual({ ok: false, code: 'unavailable' })
+  })
+})
+
 describe('référentiel de technologies', () => {
   function tableClient(result: unknown) {
     const query = { select: vi.fn(), order: vi.fn(), then: undefined as unknown }
@@ -158,6 +180,7 @@ describe('référentiel de technologies', () => {
 
   it('signale un référentiel indisponible', async () => {
     await expect(loadTechSkills(tableClient({ data: null, error: { message: 'down' } }).client)).rejects.toThrow('tech_skills_unavailable')
+    await expect(loadTechSkills(null)).rejects.toThrow('tech_skills_unavailable')
   })
 
   it('regroupe par catégorie dans l’ordre d’affichage et omet les catégories vides', () => {
