@@ -21,7 +21,7 @@ useSeoMeta({
     </h1>
     <!-- Texte public issu de PRIVACY.md ; le test E2E vérifie la parité du HTML SSR. -->
     <p>
-      <strong>Version du 18 novembre 2026.</strong>
+      <strong>Version du 28 novembre 2026.</strong>
     </p>
     <p>
       Le Collectif Mongulu explique ici comment les informations sont traitées lors de la consultation de Manzi-mfa et des échanges avec le collectif. Pour toute question ou demande concernant vos données, écrivez à <ULink
@@ -48,7 +48,7 @@ useSeoMeta({
       Cette politique couvre la vitrine à l’adresse https://manzi-mfa-2.mongulu.cm et la plateforme à l’adresse https://app.manzi-mfa-2.mongulu.cm, ainsi que vos demandes relatives à ces sites.
     </p>
     <p>
-      La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. L’accueil connecté affiche votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
+      La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
     </p>
     <p>
       Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pour expliquer les données concernées, leurs finalités, leurs destinataires et leurs durées de conservation.
@@ -69,6 +69,9 @@ useSeoMeta({
       <strong>Compte LinkedIn.</strong> Lors de la connexion LinkedIn, Supabase reçoit un identifiant de compte, les informations techniques de connexion et, lorsqu’ils sont disponibles, votre nom, votre adresse e-mail et l’URL de votre photo. L’e-mail est conservé dans le compte d’authentification Supabase Auth. Le nom et l’URL de la photo sont conservés dans les métadonnées de ce compte et copiés dans votre profil applicatif à sa création. Cette version ne synchronise pas le profil applicatif à chaque connexion ; les métadonnées d’authentification peuvent être actualisées par Supabase lors d’une connexion ultérieure.
     </p>
     <p>
+      <strong>Profil de mentorat.</strong> Lorsque vous complétez votre profil, vous indiquez votre rôle (mentor ou mentoré), le nom affiché, votre métier, vos années d’expérience, votre entreprise ou école et, si vous le souhaitez, l’adresse de votre profil LinkedIn et les technologies que vous maîtrisez ou apprenez, choisies dans une liste. Ces informations sont enregistrées dans votre profil Supabase lorsque vous finalisez le parcours. Avant cette étape, vos réponses restent uniquement dans votre navigateur, dans le stockage de session de l’onglet ; elles en sont effacées après l’enregistrement, à la déconnexion ou à la fermeture de l’onglet.
+    </p>
+    <p>
       <strong>Préférence d’affichage.</strong> Le module de thème peut lire ou mémoriser une préférence sous la clé <code>nuxt-color-mode</code> dans le stockage local de votre navigateur. Cette valeur concerne l’affichage et ne constitue pas un identifiant de compte.
     </p>
     <p>
@@ -80,7 +83,7 @@ useSeoMeta({
     <h2 id="section-4">
       4. Finalités
     </h2>
-    <p>Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace.</p>
+    <p>Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés.</p>
     <p>
       Les informations techniques servent à afficher les pages et leurs ressources, maintenir leur disponibilité, protéger les sites contre les requêtes abusives et diagnostiquer les erreurs. La préférence locale sert à conserver un affichage cohérent.
     </p>
@@ -94,7 +97,7 @@ useSeoMeta({
       5. Fondements des traitements
     </h2>
     <p>
-      Lorsque le RGPD s’applique, la création et la gestion du compte, l’authentification, le maintien de la session et l’affichage du profil reposent sur l’exécution du contrat conclu avec l’utilisateur pour fournir l’espace connecté demandé (article 6, paragraphe 1, point b). Ce fondement couvre les traitements nécessaires à la fourniture de ce service.
+      Lorsque le RGPD s’applique, la création et la gestion du compte et du profil de mentorat, l’authentification, le maintien de la session et l’affichage du profil reposent sur l’exécution du contrat conclu avec l’utilisateur pour fournir l’espace connecté demandé (article 6, paragraphe 1, point b). Ce fondement couvre les traitements nécessaires à la fourniture de ce service.
     </p>
     <p>
       Les traitements techniques nécessaires au fonctionnement et à la sécurité du site, ainsi que la réponse aux demandes générales, reposent sur l’intérêt légitime du collectif à fournir un service disponible et sûr et à répondre à ses interlocuteurs, dans les conditions permises par le droit applicable. Cet intérêt doit être mis en balance avec vos droits et la nécessité du traitement.
@@ -183,7 +186,7 @@ useSeoMeta({
       9. Cookies et stockage local
     </h2>
     <p>
-      Le code applicatif ne dépose pas de cookie publicitaire ou de mesure d’audience. La préférence éventuelle de thème est conservée dans le stockage local, distinct des cookies. Sur la plateforme, Supabase conserve également les éléments de session dans ce stockage pour maintenir votre connexion et renouveler les jetons expirés. Ils sont retirés à la déconnexion ou lorsque vous effacez les données du site dans votre navigateur.
+      Le code applicatif ne dépose pas de cookie publicitaire ou de mesure d’audience. La préférence éventuelle de thème est conservée dans le stockage local, distinct des cookies. Sur la plateforme, Supabase conserve également les éléments de session dans ce stockage pour maintenir votre connexion et renouveler les jetons expirés. Ils sont retirés à la déconnexion ou lorsque vous effacez les données du site dans votre navigateur. Pendant la création du profil, vos réponses sont conservées dans le stockage de session de l’onglet jusqu’à leur enregistrement, votre déconnexion ou la fermeture de l’onglet.
     </p>
     <p>
       Cloudflare peut utiliser des cookies de sécurité selon les protections activées. Sa <ULink
@@ -219,7 +222,7 @@ useSeoMeta({
       11. Sécurité
     </h2>
     <p>
-      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics : chaque utilisateur connecté peut lire uniquement son propre profil. La création des profils est effectuée par la base de données, sans autoriser leur modification depuis le navigateur.
+      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil.
     </p>
     <p>
       Aucun système ne garantit une sécurité absolue. Si vous constatez une divulgation ou un problème concernant vos données, signalez-le à collectif@mongulu.cm en évitant de communiquer davantage d’informations sensibles que nécessaire.

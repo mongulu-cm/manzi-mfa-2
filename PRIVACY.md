@@ -1,6 +1,6 @@
 # Politique de confidentialité — Manzi-mfa
 
-**Version du 18 novembre 2026.**
+**Version du 28 novembre 2026.**
 
 Le Collectif Mongulu explique ici comment les informations sont traitées lors de la consultation de Manzi-mfa et des échanges avec le collectif. Pour toute question ou demande concernant vos données, écrivez à [collectif@mongulu.cm](mailto:collectif@mongulu.cm).
 
@@ -11,8 +11,8 @@ Le Collectif Mongulu explique ici comment les informations sont traitées lors d
 | Responsable | Collectif Mongulu — collectif@mongulu.cm |
 | Service | Manzi-mfa facilite l’accès à l’emploi IT grâce à un échange avec un senior ; cette fonctionnalité n’est pas encore ouverte sur les sites |
 | Sites concernés | https://manzi-mfa-2.mongulu.cm et https://app.manzi-mfa-2.mongulu.cm |
-| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, session locale, préférence d’affichage et courriels |
-| Utilisation | Affichage des pages et du profil, connexion et maintien de session, sécurité, diagnostic et réponse à vos demandes |
+| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, rôle et informations professionnelles du profil, session locale, préférence d’affichage et courriels |
+| Utilisation | Affichage des pages et du profil, création du profil de mentorat et préparation de la mise en relation, connexion et maintien de session, sécurité, diagnostic et réponse à vos demandes |
 | Prestataires | Cloudflare pour les sites, Supabase pour les comptes et profils, LinkedIn pour la connexion et les photos, Sentry pour le diagnostic des erreurs |
 | Conservation | Compte et profil tant que le compte existe ; session jusqu’à déconnexion ou effacement local ; journaux Workers : 3 ou 7 jours selon l’offre ; préférence locale jusqu’à son effacement ; correspondance pendant le traitement de la demande et la durée nécessaire à sa justification |
 | Droits | Accès, rectification, effacement et autres droits selon la législation applicable ; demande par courriel au collectif |
@@ -30,7 +30,7 @@ Notre contact pour la confidentialité et l’exercice de vos droits est [collec
 
 Cette politique couvre la vitrine à l’adresse https://manzi-mfa-2.mongulu.cm et la plateforme à l’adresse https://app.manzi-mfa-2.mongulu.cm, ainsi que vos demandes relatives à ces sites.
 
-La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. L’accueil connecté affiche votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
+La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
 
 Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pour expliquer les données concernées, leurs finalités, leurs destinataires et leurs durées de conservation.
 
@@ -44,6 +44,8 @@ Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pou
 
 **Compte LinkedIn.** Lors de la connexion LinkedIn, Supabase reçoit un identifiant de compte, les informations techniques de connexion et, lorsqu’ils sont disponibles, votre nom, votre adresse e-mail et l’URL de votre photo. L’e-mail est conservé dans le compte d’authentification Supabase Auth. Le nom et l’URL de la photo sont conservés dans les métadonnées de ce compte et copiés dans votre profil applicatif à sa création. Cette version ne synchronise pas le profil applicatif à chaque connexion ; les métadonnées d’authentification peuvent être actualisées par Supabase lors d’une connexion ultérieure.
 
+**Profil de mentorat.** Lorsque vous complétez votre profil, vous indiquez votre rôle (mentor ou mentoré), le nom affiché, votre métier, vos années d’expérience, votre entreprise ou école et, si vous le souhaitez, l’adresse de votre profil LinkedIn et les technologies que vous maîtrisez ou apprenez, choisies dans une liste. Ces informations sont enregistrées dans votre profil Supabase lorsque vous finalisez le parcours. Avant cette étape, vos réponses restent uniquement dans votre navigateur, dans le stockage de session de l’onglet ; elles en sont effacées après l’enregistrement, à la déconnexion ou à la fermeture de l’onglet.
+
 **Préférence d’affichage.** Le module de thème peut lire ou mémoriser une préférence sous la clé `nuxt-color-mode` dans le stockage local de votre navigateur. Cette valeur concerne l’affichage et ne constitue pas un identifiant de compte.
 
 **Courriels.** Si vous écrivez à collectif@mongulu.cm, nous recevons votre adresse électronique, le contenu de votre message et les pièces jointes que vous choisissez d’envoyer. Fournissez uniquement les informations nécessaires à votre demande et évitez de transmettre des documents sensibles sans nécessité.
@@ -52,7 +54,7 @@ Le nom, la photo et l’adresse e-mail peuvent être fournis par LinkedIn lors d
 
 ### 4. Finalités
 
-Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace.
+Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés.
 
 Les informations techniques servent à afficher les pages et leurs ressources, maintenir leur disponibilité, protéger les sites contre les requêtes abusives et diagnostiquer les erreurs. La préférence locale sert à conserver un affichage cohérent.
 
@@ -62,7 +64,7 @@ Nous ne vendons pas les données recueillies pour ces finalités et ne les utili
 
 ### 5. Fondements des traitements
 
-Lorsque le RGPD s’applique, la création et la gestion du compte, l’authentification, le maintien de la session et l’affichage du profil reposent sur l’exécution du contrat conclu avec l’utilisateur pour fournir l’espace connecté demandé (article 6, paragraphe 1, point b). Ce fondement couvre les traitements nécessaires à la fourniture de ce service.
+Lorsque le RGPD s’applique, la création et la gestion du compte et du profil de mentorat, l’authentification, le maintien de la session et l’affichage du profil reposent sur l’exécution du contrat conclu avec l’utilisateur pour fournir l’espace connecté demandé (article 6, paragraphe 1, point b). Ce fondement couvre les traitements nécessaires à la fourniture de ce service.
 
 Les traitements techniques nécessaires au fonctionnement et à la sécurité du site, ainsi que la réponse aux demandes générales, reposent sur l’intérêt légitime du collectif à fournir un service disponible et sûr et à répondre à ses interlocuteurs, dans les conditions permises par le droit applicable. Cet intérêt doit être mis en balance avec vos droits et la nécessité du traitement.
 
@@ -105,7 +107,7 @@ Le compte et son profil sont conservés tant que le compte existe. Pour demander
 
 ### 9. Cookies et stockage local
 
-Le code applicatif ne dépose pas de cookie publicitaire ou de mesure d’audience. La préférence éventuelle de thème est conservée dans le stockage local, distinct des cookies. Sur la plateforme, Supabase conserve également les éléments de session dans ce stockage pour maintenir votre connexion et renouveler les jetons expirés. Ils sont retirés à la déconnexion ou lorsque vous effacez les données du site dans votre navigateur.
+Le code applicatif ne dépose pas de cookie publicitaire ou de mesure d’audience. La préférence éventuelle de thème est conservée dans le stockage local, distinct des cookies. Sur la plateforme, Supabase conserve également les éléments de session dans ce stockage pour maintenir votre connexion et renouveler les jetons expirés. Ils sont retirés à la déconnexion ou lorsque vous effacez les données du site dans votre navigateur. Pendant la création du profil, vos réponses sont conservées dans le stockage de session de l’onglet jusqu’à leur enregistrement, votre déconnexion ou la fermeture de l’onglet.
 
 Cloudflare peut utiliser des cookies de sécurité selon les protections activées. Sa [documentation sur les cookies](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/) décrit leurs fonctions et leurs durées ; cette liste générale ne signifie pas que tous ces cookies sont présents sur nos sites.
 
@@ -125,7 +127,7 @@ Vous pouvez saisir l’autorité de protection des données compétente. Lorsque
 
 ### 11. Sécurité
 
-Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics : chaque utilisateur connecté peut lire uniquement son propre profil. La création des profils est effectuée par la base de données, sans autoriser leur modification depuis le navigateur.
+Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil.
 
 Aucun système ne garantit une sécurité absolue. Si vous constatez une divulgation ou un problème concernant vos données, signalez-le à collectif@mongulu.cm en évitant de communiquer davantage d’informations sensibles que nécessaire.
 
@@ -151,6 +153,7 @@ Cette partie documente le périmètre technique de la version conservée dans le
 - Faire relire les fondements juridiques, garanties de transfert et durées des sauvegardes par une personne qualifiée ; cette mise à jour ne constitue pas une validation juridique.
 - Le contact désigné pour cette version est `collectif@mongulu.cm`. Les demandes et leurs justificatifs doivent être gérés selon les finalités et critères de conservation décrits ci-dessus.
 - Notifications email des Quick Chats (F-008, octobre 2026) : le module est présent mais inactif tant que la réservation (F-007) ne l’appelle pas ou que `NUXT_NOTIFICATIONS_PROVIDER` vaut `log` (envoi à blanc, sans journal). Avant son activation, mettre à jour le texte public et `/confidentialite` : envoi au mentor et au mentoré de l’adresse e-mail, du nom de l’autre participant, de l’horaire et d’un lien vers l’échange par Cloudflare Email Service (prestataire déjà cité, nouvelle finalité) ; journal `notification_deliveries` sans adresse ni contenu (identifiants, statut, tentatives, codes d’erreur), supprimé avec le compte ; fondement : exécution du contrat ; durée de conservation du journal à fixer.
+- Profil de mentorat (F-003, novembre 2026) : rôle, nom affiché, métier, années d’expérience, entreprise ou école, LinkedIn facultatif et technologies issues de la table `tech_skills`, enregistrés en une fois par `complete_profile`. Brouillon dans `sessionStorage` (clé `manzi:profile-draft:<id>`), effacé après enregistrement et à la déconnexion. Les profils de mentors complets et actifs sont lisibles des utilisateurs connectés via `list_active_mentors` (sans e-mail, LinkedIn ni CV).
 - Actualiser la politique et l’inventaire avant l’activation de CV, réservations, échanges, statistiques, paiements ou nouveaux prestataires. Les bases juridiques, garanties de transfert et règles relatives aux mineurs doivent correspondre aux traitements effectivement mis en œuvre.
 
 Le [champ territorial du RGPD](https://www.cnil.fr/reglement-europeen-protection-donnees/chapitre1) dépend notamment de l’établissement, du ciblage de personnes dans l’Union européenne ou du suivi de leur comportement ; une simple accessibilité du site depuis l’Europe ne suffit pas à conclure à son application. Le [chapitre III du RGPD](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) décrit les obligations d’information et les droits. Le cadre camerounais comprend la loi n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel ; ses conditions d’application doivent être prises en compte pour les traitements concernés.
