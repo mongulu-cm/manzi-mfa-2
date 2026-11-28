@@ -7,8 +7,12 @@ useSeoMeta({ title: 'Votre espace — Manzi-mfa' })
 // Les libellés sont facultatifs : sans référentiel, les slugs restent lisibles.
 onMounted(() => void techSkills.load())
 watch(() => auth.state.user?.id, (id) => {
-  if (id) void auth.loadProfile()
+  if (id) void auth.ensureProfile()
   else if (!auth.state.sessionError) void navigateTo('/login', { replace: true })
+}, { immediate: true })
+// Un profil chargé après « Réessayer » peut encore être incomplet (F-003).
+watch(() => auth.state.profile?.is_onboarded, (onboarded) => {
+  if (onboarded === false) void navigateTo('/onboarding', { replace: true })
 }, { immediate: true })
 async function logout() {
   if (await auth.logout()) await navigateTo('/login', { replace: true })
