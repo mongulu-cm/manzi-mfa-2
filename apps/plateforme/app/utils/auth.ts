@@ -1,12 +1,9 @@
 import { reactive, readonly } from 'vue'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { PROFILE_COLUMNS, type ProfileRecord } from './profile'
+import { clearProfileDrafts } from './profile-draft'
 
-export interface Profile {
-  id: string
-  display_name: string | null
-  avatar_url: string | null
-  created_at: string
-}
+export type Profile = ProfileRecord
 
 export const authMessages = {
   unavailable: 'La connexion est momentanément indisponible. Réessayez plus tard.',
@@ -42,6 +39,7 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
   })
   let revision = 0
   let profileRequest = 0
+  let pendingProfile: Promise<void> | undefined
   let initialization: Promise<void> | undefined
   let callback: Promise<boolean> | undefined
   let loginRecovery: ReturnType<typeof setTimeout> | undefined
@@ -76,7 +74,7 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
     state.profileError = ''
     try {
       const { data, error } = await client.from('profiles')
-        .select('id, display_name, avatar_url, created_at').eq('id', id).maybeSingle()
+        .select(PROFILE_COLUMNS).eq('id', id).maybeSingle()
       if (!isCurrent()) return
       if (error || !data) throw new Error('profile unavailable')
       state.profile = data as Profile
@@ -87,6 +85,24 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
     finally {
       if (isCurrent()) state.profileLoading = false
     }
+  }
+
+  // Les redirections attendent le profil sans relancer une requête déjà en cours.
+  function ensureProfile(): Promise<void> {
+    if (state.profile?.id === state.user?.id && state.profile) return Promise.resolve()
+    pendingProfile ??= loadProfile().finally(() => {
+      pendingProfile = undefined
+    })
+    return pendingProfile
+  }
+
+  // Profil retourné par complete_profile : seul celui du compte courant est retenu.
+  function setProfile(profile: Profile) {
+    if (profile.id !== state.user?.id) return
+    profileRequest++
+    state.profile = profile
+    state.profileError = ''
+    state.profileLoading = false
   }
 
   // Ne pas attendre une autre méthode Auth dans le listener : le SDK tient son verrou.
@@ -191,6 +207,7 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw error
       setUser(null)
+      clearProfileDrafts(globalThis.sessionStorage)
       return true
     }
     catch {
@@ -201,7 +218,7 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
   }
 
   return {
-    state: readonly(state), initialize, retrySession, startLogin, completeCallback, loadProfile, logout,
+    state: readonly(state), initialize, retrySession, startLogin, completeCallback, loadProfile, ensureProfile, setProfile, logout,
     dispose: () => {
       resetLogin()
       subscription?.unsubscribe()

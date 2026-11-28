@@ -83,3 +83,58 @@ export function validateProfileUpdateInput(input: unknown): { valid: boolean, er
     .map(([, , message]) => message)
   return { valid: errors.length === 0, errors }
 }
+
+// F-003 — création du profil : mêmes bornes que les contraintes SQL de public.profiles.
+export interface ProfileCompletionInput {
+  role: UserRole | null
+  displayName: string
+  headline: string
+  companyOrSchool: string
+  yearsOfExperience: number | null
+  linkedinUrl: string
+  skills: string[]
+}
+
+export type ProfileCompletionField = keyof ProfileCompletionInput
+export type ProfileCompletionErrors = Partial<Record<ProfileCompletionField, string>>
+
+export const profileCompletionMessages: Record<ProfileCompletionField, string> = {
+  role: 'Choisissez votre rôle.',
+  displayName: 'Indiquez votre nom (2 à 80 caractères).',
+  headline: 'Indiquez votre métier (2 à 120 caractères).',
+  companyOrSchool: 'Indiquez votre entreprise ou votre école (2 à 120 caractères).',
+  yearsOfExperience: 'Indiquez un nombre d’années entre 0 et 70.',
+  linkedinUrl: 'Saisissez une adresse LinkedIn commençant par https://',
+  skills: 'Cette technologie ne fait pas partie de la liste.',
+}
+
+const hasLength = (value: string, min: number, max: number): boolean => {
+  const length = Array.from(value.trim()).length
+  return length >= min && length <= max
+}
+
+const COMPLETION_RULES: Record<ProfileCompletionField, (input: ProfileCompletionInput, knownSkills?: ReadonlySet<string>) => boolean> = {
+  role: ({ role }) => role !== null && ROLES.includes(role),
+  displayName: ({ displayName }) => hasLength(displayName, 2, 80),
+  headline: ({ headline }) => hasLength(headline, 2, 120),
+  companyOrSchool: ({ companyOrSchool }) => hasLength(companyOrSchool, 2, 120),
+  yearsOfExperience: ({ yearsOfExperience }) => isYears(yearsOfExperience),
+  linkedinUrl: ({ linkedinUrl }) => linkedinUrl.trim() === '' || isLinkedinUrl(linkedinUrl.trim()),
+  skills: ({ skills }, knownSkills) => skills.length <= 30 && (!knownSkills || skills.every(slug => knownSkills.has(slug))),
+}
+
+/**
+ * Erreurs par champ, pour l'ensemble du profil ou pour les champs d'une étape.
+ * Sans référentiel chargé, la base reste seule juge des technologies.
+ */
+export function validateProfileCompletion(
+  input: ProfileCompletionInput,
+  options: { fields?: readonly ProfileCompletionField[], knownSkills?: ReadonlySet<string> } = {},
+): ProfileCompletionErrors {
+  const fields = options.fields ?? (Object.keys(COMPLETION_RULES) as ProfileCompletionField[])
+  const errors: ProfileCompletionErrors = {}
+  for (const field of fields) {
+    if (!COMPLETION_RULES[field](input, options.knownSkills)) errors[field] = profileCompletionMessages[field]
+  }
+  return errors
+}

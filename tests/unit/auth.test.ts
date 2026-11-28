@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AuthChangeEvent, Session, SupabaseClient, User } from '@supabase/supabase-js'
 import { authMessages, createAuthService, safeAvatarUrl } from '../../apps/plateforme/app/utils/auth'
 import { createBrowserClient } from '../../apps/plateforme/app/utils/supabase'
+import { PROFILE_COLUMNS } from '../../apps/plateforme/app/utils/profile'
 
 const user = { id: 'user-a', email: 'test@example.invalid' } as User
 const profile = { id: user.id, display_name: 'Test', avatar_url: null, created_at: '2026-10-06' }
@@ -256,6 +257,76 @@ describe('session de la plateforme', () => {
     expect(await service.logout()).toBe(true)
     expect(service.state.user).toBeNull()
     expect(service.state.profile).toBeNull()
+  })
+})
+
+describe('profil complet (F-003)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('charge les colonnes du profil professionnel', async () => {
+    const { service, query } = fixture()
+    await service.initialize()
+    await service.loadProfile()
+    expect(query.select).toHaveBeenCalledWith(PROFILE_COLUMNS)
+  })
+
+  it('attend le profil une seule fois, même avec des appels concurrents', async () => {
+    const { service, query } = fixture()
+    await service.initialize()
+    await Promise.all([service.ensureProfile(), service.ensureProfile()])
+    expect(query.maybeSingle).toHaveBeenCalledTimes(1)
+    await service.ensureProfile()
+    expect(query.maybeSingle).toHaveBeenCalledTimes(1)
+    expect(service.state.profile).toEqual(profile)
+  })
+
+  it('recharge le profil après une erreur', async () => {
+    const { service, query } = fixture()
+    await service.initialize()
+    query.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: 'down' } })
+    await service.ensureProfile()
+    expect(service.state.profileError).toBe(authMessages.profile)
+    await service.ensureProfile()
+    expect(query.maybeSingle).toHaveBeenCalledTimes(2)
+    expect(service.state.profile).toEqual(profile)
+  })
+
+  it('retient le profil enregistré du compte courant uniquement', async () => {
+    const { service, query } = fixture()
+    await service.initialize()
+    const completed = { ...profile, is_onboarded: true }
+    service.setProfile({ ...completed, id: 'user-b' } as never)
+    expect(service.state.profile).toBeNull()
+    service.setProfile(completed as never)
+    expect(service.state.profile).toEqual(completed)
+    await service.ensureProfile()
+    expect(query.maybeSingle).not.toHaveBeenCalled()
+  })
+
+  it('une requête de profil en cours ne remplace pas le profil enregistré', async () => {
+    const { service, query } = fixture()
+    await service.initialize()
+    let resolve: (value: unknown) => void = () => {}
+    query.maybeSingle.mockReturnValueOnce(new Promise((r) => {
+      resolve = r
+    }))
+    const pending = service.loadProfile()
+    const completed = { ...profile, is_onboarded: true }
+    service.setProfile(completed as never)
+    resolve({ data: profile, error: null })
+    await pending
+    expect(service.state.profile).toEqual(completed)
+  })
+
+  it('efface les brouillons de profil à la déconnexion', async () => {
+    const removeItem = vi.fn()
+    vi.stubGlobal('sessionStorage', { length: 1, key: () => 'manzi:profile-draft:user-a', removeItem })
+    const { service } = fixture()
+    await service.initialize()
+    expect(await service.logout()).toBe(true)
+    expect(removeItem).toHaveBeenCalledWith('manzi:profile-draft:user-a')
   })
 })
 
