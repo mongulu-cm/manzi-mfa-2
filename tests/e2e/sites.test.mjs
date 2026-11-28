@@ -72,6 +72,21 @@ const authUser = {
   app_metadata: { provider: 'linkedin_oidc', providers: ['linkedin_oidc'] },
   identities: [], created_at: '2026-10-06T00:00:00Z',
 }
+// Profil complet par défaut ; options.onboarded === false simule un premier accès (F-003).
+const completedProfile = {
+  role: 'mentor', headline: 'Architecte cloud', company_or_school: 'Mongulu', years_of_experience: 8,
+  linkedin_url: null, skills: ['typescript'], is_onboarded: true,
+}
+const draftProfile = {
+  role: null, headline: null, company_or_school: null, years_of_experience: null,
+  linkedin_url: null, skills: [], is_onboarded: false,
+}
+const techSkills = [
+  { slug: 'typescript', label: 'TypeScript', category: 'langage' },
+  { slug: 'python', label: 'Python', category: 'langage' },
+  { slug: 'vuejs', label: 'Vue.js', category: 'frontend' },
+  { slug: 'docker', label: 'Docker', category: 'cloud-devops' },
+]
 function authSession(user = authUser) {
   const exp = Math.floor(Date.now() / 1000) + 3600
   const access_token = [
@@ -80,7 +95,7 @@ function authSession(user = authUser) {
   return { access_token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'test-refresh-token', user }
 }
 async function mockAuth(page, options = {}) {
-  const calls = { exchanges: 0, authorizations: 0 }
+  const calls = { exchanges: 0, authorizations: 0, completions: [] }
   await page.route(`${appUrl}/api/auth/linkedin`, async (route) => {
     calls.authorizations++
     assert.equal(route.request().method(), 'POST')
@@ -114,7 +129,32 @@ async function mockAuth(page, options = {}) {
       '/rest/v1/profiles': async () => {
         assert.equal(url.searchParams.get('id'), `eq.${authUser.id}`)
         if (options.profileError) await route.fulfill({ status: 500, json: { message: 'database unavailable' } })
-        else await route.fulfill({ json: { id: authUser.id, display_name: options.profileName || 'Membre Test', avatar_url: null, created_at: authUser.created_at } })
+        else {
+          await route.fulfill({ json: {
+            id: authUser.id, display_name: options.profileName || 'Membre Test', avatar_url: null, created_at: authUser.created_at,
+            ...(options.onboarded === false ? draftProfile : completedProfile), ...options.savedProfile,
+          } })
+        }
+      },
+      '/rest/v1/tech_skills': async () => {
+        if (options.skillsError) await route.fulfill({ status: 500, json: { message: 'database unavailable' } })
+        else await route.fulfill({ json: techSkills })
+      },
+      '/rest/v1/rpc/complete_profile': async () => {
+        assert.equal(route.request().method(), 'POST')
+        const body = route.request().postDataJSON()
+        calls.completions.push(body)
+        if (options.saveError) {
+          options.saveError = false
+          await route.fulfill({ status: 503, json: { message: 'private-database-detail' } })
+          return
+        }
+        options.savedProfile = {
+          role: body.p_role, display_name: body.p_display_name, headline: body.p_headline,
+          company_or_school: body.p_company_or_school, years_of_experience: body.p_years_of_experience,
+          linkedin_url: body.p_linkedin_url, skills: [...body.p_skills].sort(), is_onboarded: true,
+        }
+        await route.fulfill({ json: { id: authUser.id, avatar_url: null, created_at: authUser.created_at, ...options.savedProfile } })
       },
     }
     await (handlers[url.pathname]?.() ?? route.abort())
@@ -279,6 +319,116 @@ test('un échec du profil conserve la session et permet de réessayer', async ()
   }
   finally { await page.close() }
 }, { timeout: 30_000 })
+
+async function assertNoOverflowOrSeriousViolation(page) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await page.addScriptTag({ content: axe.source })
+  const violations = await page.evaluate(async () => (await window.axe.run()).violations
+    .filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id))
+  assert.deepEqual(violations, [])
+}
+
+async function signInToOnboarding(page, options) {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const calls = await mockAuth(page, { onboarded: false, ...options })
+  calls.pageErrors = errors
+  await page.goto(`${appUrl}/login`)
+  await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+  await page.waitForURL(/\/onboarding/)
+  await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
+  return calls
+}
+
+test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320px', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
+  try {
+    const options = { saveError: true }
+    const calls = await signInToOnboarding(page, options)
+    await assertNoOverflowOrSeriousViolation(page)
+
+    // Rôle : continuer sans choix est refusé, puis sélection au clavier.
+    await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByText('Choisissez votre rôle.').waitFor()
+    await page.getByRole('radio', { name: /Je souhaite devenir mentor/ }).focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: 'Continuer' }).click()
+
+    // Identité : nom repris de LinkedIn.
+    await page.getByRole('heading', { name: 'Identité' }).waitFor()
+    assert.equal(await page.getByRole('textbox', { name: /Nom/ }).inputValue(), 'Membre Test')
+    await page.waitForURL(/etape=identite/)
+    await page.getByRole('button', { name: 'Continuer' }).click()
+
+    // Parcours : champs requis validés avant de continuer.
+    await page.getByRole('heading', { name: 'Parcours' }).waitFor()
+    await page.getByRole('button', { name: 'Continuer vers l’expertise' }).click()
+    await page.getByText(/Indiquez votre métier/).waitFor()
+    await page.getByRole('textbox', { name: /Métier/ }).fill('Architecte cloud')
+    await page.getByRole('spinbutton', { name: /Années d’expérience/ }).fill('8')
+    await page.getByRole('textbox', { name: /Entreprise ou école/ }).fill('Mongulu')
+    await page.getByRole('textbox', { name: /Profil LinkedIn/ }).fill('https://www.linkedin.com/in/membre-test')
+    await assertNoOverflowOrSeriousViolation(page)
+    await page.getByRole('button', { name: 'Continuer vers l’expertise' }).click()
+
+    // Expertise : premier enregistrement en échec, réponses conservées, puis succès.
+    await page.getByRole('heading', { name: 'Expertise et stack' }).waitFor()
+    await page.getByRole('checkbox', { name: 'Docker' }).click()
+    await page.getByRole('checkbox', { name: 'TypeScript' }).click()
+    await assertNoOverflowOrSeriousViolation(page)
+    await page.getByRole('button', { name: 'Finaliser mon profil' }).click()
+    await page.getByRole('alert').getByText(/Vos réponses sont conservées/).waitFor()
+    assert.doesNotMatch(await page.locator('main').textContent(), /private-database-detail/)
+    assert.equal(await page.getByRole('checkbox', { name: 'Docker' }).isChecked(), true)
+    await page.getByRole('button', { name: 'Finaliser mon profil' }).click()
+
+    await page.waitForURL(`${appUrl}/`)
+    await page.getByRole('heading', { name: 'Votre profil' }).waitFor()
+    await page.getByText('Architecte cloud').waitFor()
+    await page.getByText('Docker').waitFor()
+    assert.equal(calls.completions.length, 2)
+    assert.deepEqual(calls.completions[1], {
+      p_role: 'mentor', p_display_name: 'Membre Test', p_headline: 'Architecte cloud', p_company_or_school: 'Mongulu',
+      p_years_of_experience: 8, p_linkedin_url: 'https://www.linkedin.com/in/membre-test', p_skills: ['docker', 'typescript'],
+    })
+
+    assert.deepEqual(calls.pageErrors, [])
+    // Un profil complet ne revient pas sur le parcours.
+    await page.goto(`${appUrl}/onboarding`)
+    await page.waitForURL(`${appUrl}/`)
+    await page.getByRole('heading', { name: 'Votre profil' }).waitFor()
+  }
+  finally { await page.close() }
+}, { timeout: 90_000 })
+
+test('F-003 : le brouillon survit au rechargement et une étape non atteinte est refusée', async () => {
+  const page = await browser.newPage()
+  try {
+    await signInToOnboarding(page)
+    await page.goto(`${appUrl}/onboarding?etape=expertise`)
+    await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
+    await page.getByRole('radio', { name: /Je cherche un mentor/ }).click()
+    await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByRole('textbox', { name: /Nom/ }).fill('Awa Test')
+    await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByRole('heading', { name: 'Parcours' }).waitFor()
+    await page.waitForURL(/etape=parcours/)
+    await page.reload()
+    await page.getByRole('heading', { name: 'Parcours' }).waitFor()
+    // « Retour » et le bouton précédent du navigateur conservent les réponses.
+    await page.getByRole('button', { name: 'Retour' }).click()
+    await page.getByRole('heading', { name: 'Identité' }).waitFor()
+    assert.equal(await page.getByRole('textbox', { name: /Nom/ }).inputValue(), 'Awa Test')
+    await page.getByRole('button', { name: 'Retour' }).click()
+    await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
+    assert.equal(await page.getByRole('radio', { name: /Je cherche un mentor/ }).getAttribute('aria-checked'), 'true')
+    await page.waitForURL(/etape=role/)
+    await page.goBack()
+    await page.getByRole('heading', { name: 'Identité' }).waitFor()
+    assert.equal(await page.getByRole('textbox', { name: /Nom/ }).inputValue(), 'Awa Test')
+  }
+  finally { await page.close() }
+}, { timeout: 60_000 })
 
 test('la vitrine livre son contenu SEO en SSR et la plateforme une SPA', async () => {
   const response = await fetch(vitrineUrl)

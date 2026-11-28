@@ -50,9 +50,10 @@ const back = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) - 1]?.i
 
 async function completed(profile: ProfileRecord) {
   auth.setProfile(profile)
+  // Quitter la page avant d'effacer le brouillon : le gabarit le lit jusqu'au démontage.
+  await navigateTo('/', { replace: true })
   clearProfileDrafts(globalThis.sessionStorage)
   clearNuxtState(`profile-draft:${userId}`)
-  await navigateTo('/', { replace: true })
 }
 
 async function alreadyCompleted() {
