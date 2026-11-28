@@ -40,28 +40,28 @@ export function emptyDraft(prefill: { displayName?: string | null } = {}): Profi
 }
 
 const isString = (value: unknown): value is string => typeof value === 'string'
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-// Le brouillon relu peut avoir été modifié : chaque champ est revérifié avant usage.
+// Un contrôle par champ : le brouillon relu peut avoir été modifié hors de l'application.
+const DRAFT_FIELDS: Record<keyof ProfileCompletionInput, (value: unknown) => boolean> = {
+  role: value => [null, 'mentor', 'mentee'].includes(value as string | null),
+  displayName: isString,
+  headline: isString,
+  companyOrSchool: isString,
+  yearsOfExperience: value => value === null || typeof value === 'number',
+  linkedinUrl: isString,
+  skills: value => Array.isArray(value) && value.every(isString),
+}
+
 function parseDraft(value: unknown): ProfileDraft | null {
-  if (typeof value !== 'object' || value === null) return null
-  const { step, input } = value as { step?: unknown, input?: Record<string, unknown> }
-  if (typeof input !== 'object' || input === null) return null
-  const { role, displayName, headline, companyOrSchool, yearsOfExperience, linkedinUrl, skills } = input
-  if (![null, 'mentor', 'mentee'].includes(role as string | null)) return null
-  if (![displayName, headline, companyOrSchool, linkedinUrl].every(isString)) return null
-  if (yearsOfExperience !== null && typeof yearsOfExperience !== 'number') return null
-  if (!Array.isArray(skills) || !skills.every(isString)) return null
+  const input = isObject(value) ? value.input : undefined
+  if (!isObject(input)) return null
+  const entries = Object.entries(DRAFT_FIELDS).map(([field, isValid]) => [field, input[field], isValid(input[field])] as const)
+  if (!entries.every(([, , valid]) => valid)) return null
+  // Seuls les champs connus sont repris : une clé ajoutée au stockage est ignorée.
   return {
-    step: parseStep(step),
-    input: {
-      role: role as ProfileCompletionInput['role'],
-      displayName: displayName as string,
-      headline: headline as string,
-      companyOrSchool: companyOrSchool as string,
-      yearsOfExperience,
-      linkedinUrl: linkedinUrl as string,
-      skills: skills as string[],
-    },
+    step: parseStep((value as Record<string, unknown>).step),
+    input: Object.fromEntries(entries.map(([field, fieldValue]) => [field, fieldValue])) as unknown as ProfileCompletionInput,
   }
 }
 
@@ -91,6 +91,11 @@ export function clearProfileDrafts(storage: Storage | undefined): void {
     }
   }
   catch { /* Rien à nettoyer si le stockage est inaccessible. */ }
+}
+
+/** Connexion et retour OAuth restent hors du parcours de création du profil. */
+export function skipsOnboarding(path: string): boolean {
+  return path === '/login' || path.startsWith('/auth/')
 }
 
 /**

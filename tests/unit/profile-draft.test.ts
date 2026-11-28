@@ -6,6 +6,7 @@ import {
   ONBOARDING_STEPS,
   parseStep,
   readDraft,
+  skipsOnboarding,
   stepIndex,
   writeDraft,
 } from '../../apps/plateforme/app/utils/profile-draft'
@@ -71,6 +72,12 @@ describe('brouillon', () => {
     expect(readDraft(storage, 'user-a')).toBeNull()
   })
 
+  it('ignore les clés inconnues du brouillon', () => {
+    const storage = new MemoryStorage()
+    storage.setItem('manzi:profile-draft:user-a', JSON.stringify({ step: 'role', input: { ...emptyDraft().input, isAdmin: true } }))
+    expect(readDraft(storage, 'user-a')?.input).not.toHaveProperty('isAdmin')
+  })
+
   it('corrige une étape inconnue sans perdre les réponses', () => {
     const storage = new MemoryStorage()
     storage.setItem('manzi:profile-draft:user-a', JSON.stringify({ step: '???', input: emptyDraft({ displayName: 'Awa' }).input }))
@@ -94,6 +101,12 @@ describe('brouillon', () => {
     expect(readDraft(failing, 'user-a')).toBeNull()
     expect(() => writeDraft(failing, 'user-a', emptyDraft())).not.toThrow()
     expect(() => clearProfileDrafts(failing)).not.toThrow()
+  })
+})
+
+describe('skipsOnboarding', () => {
+  it.each([['/login', true], ['/auth/callback', true], ['/', false], ['/onboarding', false], ['/authentification', false]])('%s → %s', (path, expected) => {
+    expect(skipsOnboarding(path)).toBe(expected)
   })
 })
 

@@ -92,7 +92,21 @@ export async function completeProfile(client: SupabaseClient, input: ProfileComp
   return result.data as ProfileRecord
 }
 
-export async function loadTechSkills(client: SupabaseClient): Promise<TechSkill[]> {
+export type ProfileSaveResult = { ok: true, profile: ProfileRecord } | { ok: false, code: ProfileSaveErrorCode }
+
+/** Enregistrement final sans exception : la page n'a qu'à lire le résultat. */
+export async function saveProfile(client: SupabaseClient | null, input: ProfileCompletionInput): Promise<ProfileSaveResult> {
+  try {
+    if (!client) throw new ProfileSaveError('unavailable')
+    return { ok: true, profile: await completeProfile(client, input) }
+  }
+  catch (error) {
+    return { ok: false, code: error instanceof ProfileSaveError ? error.code : 'unavailable' }
+  }
+}
+
+export async function loadTechSkills(client: SupabaseClient | null): Promise<TechSkill[]> {
+  if (!client) throw new Error('tech_skills_unavailable')
   const { data, error } = await client.from('tech_skills')
     .select('slug, label, category').order('category').order('sort_order').order('label')
   if (error || !data) throw new Error('tech_skills_unavailable')

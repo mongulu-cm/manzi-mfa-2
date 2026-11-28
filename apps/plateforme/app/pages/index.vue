@@ -1,7 +1,11 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
 const auth = useAuth()
+const techSkills = useTechSkills()
+const skillLabels = computed(() => Object.fromEntries(techSkills.skills.value.map(skill => [skill.slug, skill.label])))
 useSeoMeta({ title: 'Votre espace — Manzi-mfa' })
+// Les libellés sont facultatifs : sans référentiel, les slugs restent lisibles.
+onMounted(() => void techSkills.load())
 watch(() => auth.state.user?.id, (id) => {
   if (id) void auth.loadProfile()
   else if (!auth.state.sessionError) void navigateTo('/login', { replace: true })
@@ -43,5 +47,11 @@ async function retry() {
     :signing-out="auth.state.signingOut"
     @retry="auth.loadProfile"
     @logout="logout"
-  />
+  >
+    <ProfileSummary
+      v-if="auth.state.profile?.is_onboarded"
+      :profile="auth.state.profile"
+      :skill-labels="skillLabels"
+    />
+  </AuthProfileWelcome>
 </template>
