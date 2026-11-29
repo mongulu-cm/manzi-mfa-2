@@ -4,7 +4,10 @@ import { fetchLinkedInProfile, linkedinProfileUrl, summarizeLinkedInProfile } fr
 const url = 'https://www.linkedin.com/in/awa-test'
 const date = (month: string, year: number) => ({ month, year, text: `${month} ${year}` })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('import LinkedIn', () => {
   it('normalise le lien avant de le transmettre à Apify', () => {
@@ -57,7 +60,7 @@ describe('import LinkedIn', () => {
     const fetchMock = vi.fn(async () => Response.json(raw))
     vi.stubGlobal('fetch', fetchMock)
     await expect(fetchLinkedInProfile(url, 'mock-token')).resolves.toMatchObject({ raw, profile: { headline: 'Développeuse' } })
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/LpVuK3Zozwuipa5bp/'), expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/LpVuK3Zozwuipa5bp/run-sync-get-dataset-items?timeout=60&maxTotalChargeUsd=0.01'), expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ profileScraperMode: 'Profile details no email ($4 per 1k)', queries: [url] }),
     }))
@@ -74,7 +77,23 @@ describe('import LinkedIn', () => {
   })
 
   it('remplace une erreur du prestataire par un code générique', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'private details' }, { status: 429 })))
     await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
+    expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_http_error', status: 429 })
+  })
+
+  it('journalise une erreur réseau sans inclure l’exception du prestataire', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('private details') }))
+    await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
+    expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_request_failed', timeout: false })
+  })
+
+  it('journalise une réponse invalide sans inclure son contenu', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('private details')))
+    await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
+    expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_invalid_json' })
   })
 })

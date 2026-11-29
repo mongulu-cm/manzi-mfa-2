@@ -106,15 +106,25 @@ export function summarizeLinkedInProfile(value: unknown, now = new Date()) {
 }
 
 export async function fetchLinkedInProfile(url: string, token: string) {
-  const response = await fetch(`${actorEndpoint}?timeout=60&maxItems=1`, {
+  const signal = AbortSignal.timeout(65_000)
+  const response = await fetch(`${actorEndpoint}?timeout=60&maxTotalChargeUsd=0.01`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ profileScraperMode: 'Profile details no email ($4 per 1k)', queries: [url] }),
     redirect: 'error',
-    signal: AbortSignal.timeout(65_000),
+    signal,
+  }).catch(() => {
+    console.warn({ event: 'linkedin_apify_request_failed', timeout: signal.aborted })
+    throw new Error('linkedin_actor_unavailable')
   })
-  if (!response.ok) throw new Error('linkedin_actor_unavailable')
-  const raw: unknown = await response.json()
+  if (!response.ok) {
+    console.warn({ event: 'linkedin_apify_http_error', status: response.status })
+    throw new Error('linkedin_actor_unavailable')
+  }
+  const raw: unknown = await response.json().catch(() => {
+    console.warn({ event: 'linkedin_apify_invalid_json' })
+    throw new Error('linkedin_actor_unavailable')
+  })
   if (!Array.isArray(raw) || raw.length !== 1) return null
   const profile = record(raw[0])
   if (typeof profile.id !== 'string' || !profile.id || profile.error
