@@ -139,7 +139,9 @@ Chemins surveillés, relatifs à la racine Git :
 
 Un changement dans la Layer ou les dépendances déclenche donc les deux builds. Les deux Workers disposent de l'observabilité et de previews activées sur leur domaine personnalisé.
 
-Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm` ou son alias `https://<nom-preview>-manzi-mfa-2.mongulu.workers.dev`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. Ce domaine de la plateforme est couvert par la configuration des retours OAuth. En production, la vitrine ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
+Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. En production, elle ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
+
+Les alias `workers.dev` de production et de preview de la vitrine sont désactivés dans Wrangler. Si un alias de preview est activé, ses liens de connexion visent `https://<nom-preview>-manzi-mfa-2-app.mongulu.workers.dev/login`. Pour tester OAuth depuis cet alias plateforme, se reporter aux URL de retour Supabase ci-dessous.
 
 Avant le premier déploiement de production de `manzi-mfa-2-app`, configurer séparément ses **bindings runtime** dans Cloudflare, **Paramètres → Variables et secrets** : ajouter `NUXT_PUBLIC_SUPABASE_URL` et `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` comme bindings de type **Secret**, hors Git. Leurs valeurs sont publiques et la clé reste de type publishable, jamais secret/service_role ; le type de binding permet à `npx wrangler deploy` de conserver cette configuration lors des déploiements suivants. Les **variables de Workers Builds** alimentent seulement les commandes de build et de déploiement : les définir ne crée pas ces bindings runtime de production.
 
