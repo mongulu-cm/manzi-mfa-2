@@ -26,7 +26,7 @@ const importErrors: Record<number, string> = {
   400: invalidLinkedIn,
   401: 'Votre session a expiré. Reconnectez-vous puis réessayez.',
   422: invalidLinkedIn,
-  429: 'Un import est déjà en cours ou vient d’échouer. Patientez avant de réessayer.',
+  429: 'Un import est déjà en cours ou vient d’échouer. Réessayez 90 secondes après votre dernière tentative.',
 }
 
 // Une étape n'est accessible que si les précédentes sont valides (lien ou retour navigateur).
@@ -71,7 +71,7 @@ function importErrorMessage(status: number | undefined) {
     ?? 'L’import est momentanément indisponible. Vous pouvez réessayer ou continuer manuellement.'
 }
 
-async function importLinkedIn(confirmed: true) {
+async function importLinkedIn() {
   if (saving.value) return
   saving.value = true
   saveError.value = ''
@@ -80,7 +80,7 @@ async function importLinkedIn(confirmed: true) {
     const profile = await $fetch<ProfileRecord>('/api/profile/linkedin', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: { url: draft.value.input.linkedinUrl, role: draft.value.input.role, confirmed },
+      body: { url: draft.value.input.linkedinUrl, role: draft.value.input.role },
       retry: 0,
     })
     await completed(profile)

@@ -350,7 +350,7 @@ test('F-003 : un lien LinkedIn suffit à créer et afficher un profil importé',
       if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
       importCalls++
       assert.match(route.request().headers().authorization, /^Bearer /)
-      assert.deepEqual(route.request().postDataJSON(), { url: linkedinUrl, role: 'mentor', confirmed: true })
+      assert.deepEqual(route.request().postDataJSON(), { url: linkedinUrl, role: 'mentor' })
       return route.fulfill({ json: {
         ...completedProfile, id: authUser.id, display_name: 'Membre Test', avatar_url: null, created_at: authUser.created_at,
         linkedin_url: linkedinUrl, linkedin_skills: ['Rust'],
@@ -363,9 +363,8 @@ test('F-003 : un lien LinkedIn suffit à créer et afficher un profil importé',
     await page.getByRole('heading', { name: 'Importez votre profil LinkedIn' }).waitFor()
     await page.getByRole('textbox', { name: 'URL de votre profil LinkedIn' }).fill(linkedinUrl)
     await assertNoOverflowOrSeriousViolation(page)
-    await page.getByRole('checkbox', { name: /J’autorise l’import/ }).focus()
-    await page.keyboard.press('Space')
-    await page.getByRole('button', { name: 'Importer et créer mon profil' }).click()
+    await page.getByRole('button', { name: 'Importer et créer mon profil' }).focus()
+    await page.keyboard.press('Enter')
     await page.waitForURL(`${appUrl}/`)
     await page.getByText('Rust', { exact: true }).waitFor()
     await page.getByText('8 mois', { exact: true }).waitFor()
