@@ -45,7 +45,7 @@ npm run dev:app
 Vitrine : http://localhost:3000. Plateforme : http://localhost:3001 ; les visiteurs anonymes sont redirigés vers `/login`.
 `npm run dev` démarre la vitrine. Les variables de `.env.example` sont documentaires : exporter les valeurs ou créer un `.env` dans chaque application. Les valeurs par défaut visent la production.
 
-`NUXT_PUBLIC_APP_URL` doit contenir uniquement l’origine HTTP(S) de la plateforme, par exemple `https://app.manzi-mfa-2.mongulu.cm`, sans sous-chemin. Les liens de connexion visent `/login` à la racine de cette origine ; l’hébergement sous un préfixe comme `/app/` n’est pas pris en charge. Si la variable est absente, la vitrine conserve l’adresse de production par défaut. Si sa valeur effective est vide, invalide ou utilise un autre protocole, les boutons proposent un contact par e-mail. Ce repli ne détecte pas les pannes d’une application dont l’adresse est valide.
+`NUXT_PUBLIC_APP_URL` définit l’origine HTTP(S) de la plateforme lorsque la vitrine est servie en local ou sur un autre domaine. Indiquer une origine sans sous-chemin, par exemple `http://localhost:3001`. Les liens de connexion visent `/login` à la racine de cette origine. Si la variable est absente, la configuration utilise l’adresse de production par défaut. Une valeur vide, invalide ou utilisant un autre protocole remplace les boutons de connexion par un lien de contact.
 
 Avant un démarrage local, suivre aussi les instructions Supabase de `AGENTS.md`. La plateforme consomme `NUXT_PUBLIC_SUPABASE_URL` et `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (clé de type publishable, nom default). Les exporter aussi dans le terminal plateforme ou les placer dans `apps/plateforme/.env`, ignoré par Git. Les variables `SUPABASE_URL` / `SUPABASE_KEY` utilisées par le workflow CLI ne les remplacent pas.
 
@@ -139,7 +139,7 @@ Chemins surveillés, relatifs à la racine Git :
 
 Un changement dans la Layer ou les dépendances déclenche donc les deux builds. Les deux Workers disposent de l'observabilité et de previews activées sur leur domaine personnalisé.
 
-La vitrine conserve ses previews `https://<nom-preview>.manzi-mfa-2.mongulu.cm`. Les previews plateforme utilisent `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm`. Pour relier une paire, configurer `NUXT_PUBLIC_APP_URL` sur la vitrine et `NUXT_PUBLIC_SITE_URL` sur la plateforme avec les URL de preview correspondantes. Sans ces variables, les liens visent volontairement la production ; le nom d'une branche n'est pas déduit automatiquement.
+Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. En production, elle ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
 
 Avant le premier déploiement de production de `manzi-mfa-2-app`, configurer séparément ses **bindings runtime** dans Cloudflare, **Paramètres → Variables et secrets** : ajouter `NUXT_PUBLIC_SUPABASE_URL` et `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` comme bindings de type **Secret**, hors Git. Leurs valeurs sont publiques et la clé reste de type publishable, jamais secret/service_role ; le type de binding permet à `npx wrangler deploy` de conserver cette configuration lors des déploiements suivants. Les **variables de Workers Builds** alimentent seulement les commandes de build et de déploiement : les définir ne crée pas ces bindings runtime de production.
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveAppUrl, useAppNavigation } from '../../apps/vitrine/app/composables/useAppNavigation'
 
 describe('résolution d’URL applicative', () => {
@@ -23,13 +23,17 @@ describe('résolution d’URL applicative', () => {
 })
 
 describe('composable useAppNavigation', () => {
+  beforeEach(() => {
+    vi.stubGlobal('useRequestURL', () => new URL('http://localhost:3000'))
+    vi.stubGlobal('computed', (fn: () => unknown) => ({ value: fn() }))
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
   it('fournit l’URL de login et indique que l’app est configurée', () => {
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { appUrl: 'http://localhost:3001' } }))
-    vi.stubGlobal('computed', (fn: () => unknown) => ({ value: fn() }))
 
     const nav = useAppNavigation()
     expect(nav.isAppConfigured.value).toBe(true)
@@ -37,9 +41,20 @@ describe('composable useAppNavigation', () => {
     expect(nav.supportEmail).toBe('collectif@mongulu.cm')
   })
 
+  it.each([
+    ['manzi-mfa-2.mongulu.cm', 'app.manzi-mfa-2.mongulu.cm'],
+    ['feat-f-003-profil-mentor-mentore.manzi-mfa-2.mongulu.cm', 'feat-f-003-profil-mentor-mentore.app.manzi-mfa-2.mongulu.cm'],
+  ])('relie la vitrine %s au Worker de la plateforme correspondant', (siteHost, appHost) => {
+    vi.stubGlobal('useRequestURL', () => new URL(`https://${siteHost}/ressources`))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { appUrl: 'https://app.stewdy.com' } }))
+
+    const nav = useAppNavigation()
+    expect(nav.isAppConfigured.value).toBe(true)
+    expect(nav.getLoginUrl()).toBe(`https://${appHost}/login`)
+  })
+
   it.each([undefined, '', 'not-a-valid-url', 'ftp://app.example.com'])('fournit le lien de contact pour une configuration inutilisable : %s', (appUrl) => {
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { appUrl } }))
-    vi.stubGlobal('computed', (fn: () => unknown) => ({ value: fn() }))
 
     const nav = useAppNavigation()
     expect(nav.isAppConfigured.value).toBe(false)
