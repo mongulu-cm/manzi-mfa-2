@@ -87,7 +87,28 @@ describe('import LinkedIn', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('private details')))
     await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
-    expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_request_failed', timeout: false })
+    expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_request_failed', timeout: false, reason: 'unknown' })
+  })
+
+  it('suit un renvoi vers un dataset Apify sur la même origine', async () => {
+    const location = 'https://api.apify.com/v2/datasets/TestDataset/items'
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 303, headers: { location } }))
+      .mockResolvedValueOnce(Response.json([{ id: 'profile-id', linkedinUrl: url }]))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchLinkedInProfile(url, 'mock-token')).resolves.toBeTruthy()
+    expect(fetchMock).toHaveBeenNthCalledWith(2, location, expect.objectContaining({
+      headers: { Authorization: 'Bearer mock-token' },
+    }))
+  })
+
+  it('ne transmet pas le token à une autre origine', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, {
+      status: 302, headers: { location: 'https://example.invalid/v2/datasets/TestDataset/items' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('journalise une réponse invalide sans inclure son contenu', async () => {
