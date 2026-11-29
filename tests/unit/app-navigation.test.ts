@@ -44,8 +44,8 @@ describe('composable useAppNavigation', () => {
   it.each([
     ['manzi-mfa-2.mongulu.cm', 'app.manzi-mfa-2.mongulu.cm'],
     ['feat-f-003-profil-mentor-mentore.manzi-mfa-2.mongulu.cm', 'feat-f-003-profil-mentor-mentore.app.manzi-mfa-2.mongulu.cm'],
-    ['manzi-mfa-2.mongulu.workers.dev', 'app.manzi-mfa-2.mongulu.cm'],
-    ['feat-f-003-profil-mentor-mentore-manzi-mfa-2.mongulu.workers.dev', 'feat-f-003-profil-mentor-mentore.app.manzi-mfa-2.mongulu.cm'],
+    ['manzi-mfa-2.mongulu.workers.dev', 'manzi-mfa-2-app.mongulu.workers.dev'],
+    ['feat-f-003-profil-mentor-mentore-manzi-mfa-2.mongulu.workers.dev', 'feat-f-003-profil-mentor-mentore-manzi-mfa-2-app.mongulu.workers.dev'],
   ])('relie la vitrine %s au Worker de la plateforme correspondant', (siteHost, appHost) => {
     vi.stubGlobal('useRequestURL', () => new URL(`https://${siteHost}/ressources`))
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { appUrl: 'https://app.stewdy.com' } }))

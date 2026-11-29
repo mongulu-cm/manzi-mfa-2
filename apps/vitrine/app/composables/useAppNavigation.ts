@@ -19,12 +19,13 @@ export function useAppNavigation() {
   const supportEmail = 'collectif@mongulu.cm'
   const { hostname } = useRequestURL()
   const customHost = /^(?:([a-z0-9-]+)\.)?manzi-mfa-2\.mongulu\.cm$/.exec(hostname)
-  const workersHost = /^(?:([a-z0-9-]+)-)?manzi-mfa-2\.mongulu\.workers\.dev$/.exec(hostname)
-  const siteHost = customHost ?? workersHost
-  const previewPrefix = siteHost?.[1] ? `${siteHost[1]}.` : ''
-  const appBaseUrl = siteHost
+  const workersName = /^((?:[a-z0-9-]+-)?manzi-mfa-2)\.mongulu\.workers\.dev$/.exec(hostname)?.[1]
+  const previewPrefix = customHost?.[1] ? `${customHost[1]}.` : ''
+  const customAppUrl = customHost
     ? `https://${previewPrefix}app.manzi-mfa-2.mongulu.cm`
-    : config.public?.appUrl as string | undefined
+    : undefined
+  const workersAppUrl = workersName ? `https://${workersName}-app.mongulu.workers.dev` : undefined
+  const appBaseUrl = customAppUrl ?? workersAppUrl ?? config.public.appUrl
 
   const isAppConfigured = computed(() => {
     return resolveAppUrl(appBaseUrl, '/') !== null

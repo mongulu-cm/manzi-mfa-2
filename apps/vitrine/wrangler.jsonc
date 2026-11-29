@@ -10,7 +10,8 @@
   "observability": {
     "enabled": true
   },
-  "workers_dev": true,
+  "workers_dev": false,
+  "preview_urls": false,
   // Requis par `wrangler preview` (commande de déploiement preview Workers Builds).
   "previews": {},
   // Prod : manzi-mfa-2.mongulu.cm ; previews : <nom-branche>.manzi-mfa-2.mongulu.cm
