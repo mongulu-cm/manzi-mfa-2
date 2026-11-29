@@ -1,4 +1,4 @@
-const actorEndpoint = 'https://api.apify.com/v2/acts/LpVuK3Zozwuipa5bp/run-sync-get-dataset-items'
+const actorEndpoint = 'https://api.apify.com/v2/actors/LpVuK3Zozwuipa5bp/run-sync-get-dataset-items'
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 function record(value: unknown): Record<string, unknown> {
@@ -105,18 +105,47 @@ export function summarizeLinkedInProfile(value: unknown, now = new Date()) {
   }
 }
 
-export async function fetchLinkedInProfile(url: string, token: string) {
-  const signal = AbortSignal.timeout(65_000)
-  const response = await fetch(`${actorEndpoint}?timeout=60&maxTotalChargeUsd=0.01`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ profileScraperMode: 'Profile details no email ($4 per 1k)', queries: [url] }),
-    redirect: 'error',
-    signal,
-  }).catch(() => {
-    console.warn({ event: 'linkedin_apify_request_failed', timeout: signal.aborted })
+function transportFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : ''
+  if (/header|invalid.*character/i.test(message)) return 'invalid_header'
+  if (/redirect/i.test(message)) return 'redirect'
+  if (/dns|resolv/i.test(message)) return 'dns'
+  if (/tls|certificate|ssl/i.test(message)) return 'tls'
+  if (/connect|network|fetch failed/i.test(message)) return 'connection'
+  if (/abort|timeout/i.test(message)) return 'timeout'
+  return 'unknown'
+}
+
+async function requestApify(endpoint: string, options: RequestInit, signal: AbortSignal) {
+  return fetch(endpoint, { ...options, redirect: 'manual', signal }).catch((error: unknown) => {
+    console.warn({ event: 'linkedin_apify_request_failed', timeout: signal.aborted, reason: transportFailure(error) })
     throw new Error('linkedin_actor_unavailable')
   })
+}
+
+function apifyDatasetRedirect(response: Response) {
+  if (response.status !== 303 && response.status !== 302) return null
+  const location = response.headers.get('Location')
+  if (!location) return null
+  const target = new URL(location, actorEndpoint)
+  if (target.origin !== new URL(actorEndpoint).origin) return null
+  return /^\/v2\/datasets\/[a-zA-Z0-9]+\/items$/.test(target.pathname) ? target.href : null
+}
+
+async function runApifyProfileActor(url: string, token: string) {
+  const signal = AbortSignal.timeout(65_000)
+  const authorization = `Bearer ${token}`
+  const response = await requestApify(`${actorEndpoint}?timeout=60&maxTotalChargeUsd=0.01`, {
+    method: 'POST',
+    headers: { 'Authorization': authorization, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profileScraperMode: 'Profile details no email ($4 per 1k)', queries: [url] }),
+  }, signal)
+  const dataset = apifyDatasetRedirect(response)
+  return dataset ? requestApify(dataset, { headers: { Authorization: authorization } }, signal) : response
+}
+
+export async function fetchLinkedInProfile(url: string, token: string) {
+  const response = await runApifyProfileActor(url, token)
   if (!response.ok) {
     console.warn({ event: 'linkedin_apify_http_error', status: response.status })
     throw new Error('linkedin_actor_unavailable')
