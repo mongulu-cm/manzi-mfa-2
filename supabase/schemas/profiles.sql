@@ -30,6 +30,8 @@ CREATE TABLE public.profiles (
   years_of_experience integer CHECK (years_of_experience >= 0 AND years_of_experience <= 70),
   linkedin_url text CHECK (linkedin_url IS NULL OR linkedin_url ~* '^https://([a-z0-9-]+\.)*linkedin\.com(/.*)?$'),
   skills text[] DEFAULT '{}'::text[] CHECK (private.valid_profile_skills(skills)),
+  linkedin_details jsonb CHECK (jsonb_typeof(linkedin_details) = 'object'),
+  linkedin_skills text[],
   bio text CHECK (bio IS NULL OR char_length(bio) <= 1000),
   resume_url text CHECK (resume_url IS NULL OR char_length(resume_url) <= 500),
   is_onboarded boolean NOT NULL DEFAULT false,
@@ -41,9 +43,13 @@ CREATE TABLE public.profiles (
     NOT is_onboarded OR (
       role IS NOT NULL
       AND nullif(btrim(display_name), '') IS NOT NULL
-      AND nullif(btrim(headline), '') IS NOT NULL
-      AND nullif(btrim(company_or_school), '') IS NOT NULL
-      AND years_of_experience IS NOT NULL
+      AND (
+        linkedin_details IS NOT NULL OR (
+          nullif(btrim(headline), '') IS NOT NULL
+          AND nullif(btrim(company_or_school), '') IS NOT NULL
+          AND years_of_experience IS NOT NULL
+        )
+      )
     )
   )
 );
@@ -86,7 +92,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT p.id, p.display_name, p.avatar_url, p.headline,
-    p.company_or_school, p.years_of_experience, p.skills, p.bio
+    p.company_or_school, p.years_of_experience, coalesce(p.linkedin_skills, p.skills), p.bio
   FROM public.profiles AS p
   WHERE (SELECT auth.uid()) IS NOT NULL
     AND p.role = 'mentor' AND p.is_active = true AND p.is_onboarded = true;

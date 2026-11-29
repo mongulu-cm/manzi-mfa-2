@@ -21,6 +21,11 @@ if (!URL.canParse(bindings.NUXT_PUBLIC_SUPABASE_URL)
   || !bindings.NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
   throw new Error('La configuration de preview exige une URL Supabase HTTPS et une clé publishable valide')
 }
+const apifyToken = process.env.NUXT_APIFY_API_TOKEN || process.env.APIFY_API_TOKEN || process.env.APIFY_TOKEN
+if (apifyToken?.trim()) bindings.NUXT_APIFY_API_TOKEN = apifyToken.trim()
+if (process.env.NUXT_SUPABASE_SECRET_KEY?.trim()) {
+  bindings.NUXT_SUPABASE_SECRET_KEY = process.env.NUXT_SUPABASE_SECRET_KEY.trim()
+}
 
 // /dev/stdin n'est pas lisible avec les sockets de spawnSync sous Linux.
 // Un fichier privé et éphémère fonctionne aussi dans Workers Builds.

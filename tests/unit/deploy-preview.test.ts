@@ -8,10 +8,10 @@ import { expect, it } from 'vitest'
 const deployment = fileURLToPath(new URL('../../apps/plateforme/scripts/deploy-preview.mjs', import.meta.url))
 
 it.each([
-  { exitCode: 0, signal: '' },
-  { exitCode: 65, signal: '' },
-  { exitCode: 1, signal: 'SIGTERM' },
-])('supprime le fichier privé après le déploiement ($exitCode, $signal)', ({ exitCode, signal }) => {
+  { exitCode: 0, signal: '', importSecrets: true },
+  { exitCode: 65, signal: '', importSecrets: false },
+  { exitCode: 1, signal: 'SIGTERM', importSecrets: false },
+])('supprime le fichier privé après le déploiement ($exitCode, $signal)', ({ exitCode, signal, importSecrets }) => {
   const fixture = mkdtempSync(join(tmpdir(), 'manzi-deploy-test-'))
   const report = join(fixture, 'report.json')
   try {
@@ -27,6 +27,7 @@ fs.writeFileSync(process.env.TEST_REPORT, JSON.stringify({
 if (process.env.TEST_SIGNAL) process.kill(process.pid, process.env.TEST_SIGNAL);
 else process.exit(Number(process.env.TEST_EXIT_CODE));
 `, { mode: 0o700 })
+    const secrets = importSecrets ? { NUXT_APIFY_API_TOKEN: 'apify_token_fixture', NUXT_SUPABASE_SECRET_KEY: 'sb_secret_fixture' } : {}
     const result = spawnSync(process.execPath, [deployment, '--name', 'test-preview'], {
       encoding: 'utf8',
       env: {
@@ -36,6 +37,7 @@ else process.exit(Number(process.env.TEST_EXIT_CODE));
         TEST_SIGNAL: signal,
         NUXT_PUBLIC_SUPABASE_URL: 'https://test-project.supabase.co',
         NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        ...secrets,
       },
     })
     expect(result.status).toBe(exitCode)
@@ -46,9 +48,11 @@ else process.exit(Number(process.env.TEST_EXIT_CODE));
     expect(observed.bindings).toEqual({
       NUXT_PUBLIC_SUPABASE_URL: 'https://test-project.supabase.co',
       NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      ...secrets,
     })
     expect(existsSync(dirname(observed.filename))).toBe(false)
     expect(result.stdout + result.stderr).not.toContain('sb_publishable_test')
+    for (const secret of Object.values(secrets)) expect(result.stdout + result.stderr).not.toContain(secret)
     if (signal) expect(result.stderr).toContain(`interrompu par ${signal}`)
   }
   finally {
