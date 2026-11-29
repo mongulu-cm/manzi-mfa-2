@@ -32,11 +32,15 @@ export function linkedinProfileUrl(value: unknown): string | null {
   }
 }
 
+function validYear(year: unknown, current: number): year is number {
+  return typeof year === 'number' && Number.isInteger(year) && year >= 1900 && year <= Math.floor(current / 12)
+}
+
 function monthNumber(value: unknown, end: boolean, current: number) {
   const date = record(value)
   if (end && date.text === 'Present') return current
   const year = date.year
-  if (typeof year !== 'number' || !Number.isInteger(year) || year < 1900 || year > Math.floor(current / 12)) return null
+  if (!validYear(year, current)) return null
   const month = typeof date.month === 'string' ? months.indexOf(date.month.slice(0, 3).toLowerCase()) : -1
   return Math.min(year * 12 + (month < 0 ? (end ? 11 : 0) : month), current)
 }

@@ -324,7 +324,8 @@ async function assertNoOverflowOrSeriousViolation(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   await page.addScriptTag({ content: axe.source })
   const violations = await page.evaluate(async () => (await window.axe.run()).violations
-    .filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id))
+    .filter(v => ['serious', 'critical'].includes(v.impact))
+    .map(v => `${v.id}: ${v.nodes.map(node => node.target.join(' ')).join(', ')}`))
   assert.deepEqual(violations, [])
 }
 
