@@ -41,6 +41,28 @@ export const Mentee: Story = {
   },
 }
 export const UnknownLabels: Story = { args: { skillLabels: {}, profile: { ...profile, years_of_experience: 1 } } }
+export const Imported: Story = {
+  args: {
+    profile: {
+      ...profile,
+      years_of_experience: 0,
+      linkedin_skills: ['Rust'],
+      linkedin_details: {
+        company: 'Atelier numérique',
+        school: 'Université de Douala',
+        experienceMonths: 7,
+        experience: [{ title: 'Architecte cloud', company: 'Atelier numérique', start: 'Apr 2026', end: 'Present' }],
+        education: [{ school: 'Université de Douala', degree: 'Master', field: 'Informatique', start: '2023', end: '2025' }],
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('7 mois')).toBeVisible()
+    await expect(canvas.getByText('Rust')).toBeVisible()
+    await expect(canvas.getByText('Postes LinkedIn')).toBeVisible()
+    await expect(canvas.getByText('Formations LinkedIn')).toBeVisible()
+  },
+}
 export const LongValues: Story = {
   args: { profile: { ...profile, headline: 'Responsable de l’ingénierie plateforme et de la fiabilité des systèmes distribués', company_or_school: 'Société africaine de services numériques et d’infrastructures cloud', linkedin_url: 'https://www.linkedin.com/in/un-identifiant-particulierement-long-pour-verifier-le-retour-a-la-ligne' } },
 }

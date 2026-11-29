@@ -12,6 +12,10 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { skills, status, load, retry } = useTechSkills()
+const { data: linkedinImport, pending: checkingImport } = useFetch<{ enabled: boolean }>('/api/profile/linkedin')
+const manual = ref(false)
+const useLinkedInImport = computed(() => linkedinImport.value?.enabled
+  && !manual.value && Boolean(auth.state.profile?.display_name?.trim()))
 
 const userId = auth.state.user?.id ?? ''
 const draft = useProfileDraft(userId, { displayName: auth.state.profile?.display_name })
@@ -48,6 +52,49 @@ watch(() => draft.value.step, (step) => {
 const next = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) + 1]?.id ?? 'expertise')
 const back = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) - 1]?.id ?? 'role')
 
+async function startManual() {
+  manual.value = true
+  saveError.value = ''
+  await showStep('identite')
+}
+
+async function importLinkedIn(confirmed: true) {
+  if (saving.value || !draft.value.input.role) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    const { data } = await useNuxtApp().$supabase?.auth.getSession() ?? {}
+    const token = data?.session?.access_token
+    if (!token) {
+      saveError.value = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
+      return
+    }
+    const profile = await $fetch<ProfileRecord>('/api/profile/linkedin', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: { url: draft.value.input.linkedinUrl, role: draft.value.input.role, confirmed },
+      retry: 0,
+    })
+    await completed(profile)
+  }
+  catch (error) {
+    const status = (error as { statusCode?: number }).statusCode
+    if (status === 409) return alreadyCompleted()
+    if (status === 429) {
+      saveError.value = 'Un import est déjà en cours ou vient d’échouer. Patientez avant de réessayer.'
+    }
+    else if (status === 400 || status === 422) {
+      saveError.value = 'Vérifiez que l’adresse mène à votre profil LinkedIn accessible publiquement.'
+    }
+    else {
+      saveError.value = 'L’import est momentanément indisponible. Vous pouvez réessayer ou continuer manuellement.'
+    }
+  }
+  finally {
+    saving.value = false
+  }
+}
+
 async function completed(profile: ProfileRecord) {
   auth.setProfile(profile)
   // Quitter la page avant d'effacer le brouillon : le gabarit le lit jusqu'au démontage.
@@ -83,7 +130,7 @@ async function finish() {
     </h1>
     <template v-if="userId">
       <OnboardingStepIndicator
-        v-if="draft.step !== 'role'"
+        v-if="draft.step !== 'role' && !checkingImport && !useLinkedInImport"
         :steps="formSteps"
         :current="draft.step"
       />
@@ -92,6 +139,22 @@ async function finish() {
         v-model="draft.input"
         :heading-id="headingId"
         @next="next"
+      />
+      <p
+        v-else-if="checkingImport"
+        role="status"
+      >
+        Chargement du parcours…
+      </p>
+      <OnboardingLinkedInStep
+        v-else-if="useLinkedInImport"
+        v-model="draft.input.linkedinUrl"
+        :heading-id="headingId"
+        :saving="saving"
+        :error="saveError"
+        @submit="importLinkedIn"
+        @back="showStep('role')"
+        @manual="startManual"
       />
       <OnboardingIdentityStep
         v-else-if="draft.step === 'identite'"

@@ -20,7 +20,15 @@ export interface TechSkill {
 }
 
 /** Colonnes du profil lues par l'espace connecté ; resume_url et bio ne sont pas utiles ici. */
-export const PROFILE_COLUMNS = 'id, display_name, avatar_url, created_at, role, headline, company_or_school, years_of_experience, linkedin_url, skills, is_onboarded'
+export const PROFILE_COLUMNS = 'id, display_name, avatar_url, created_at, role, headline, company_or_school, years_of_experience, linkedin_url, skills, linkedin_details, linkedin_skills, is_onboarded'
+
+export interface LinkedInDetails {
+  company: string | null
+  school: string | null
+  experienceMonths: number | null
+  experience: { title: string | null, company: string | null, start: string | null, end: string | null }[]
+  education: { school: string | null, degree: string | null, field: string | null, start: string | null, end: string | null }[]
+}
 
 export interface ProfileRecord {
   id: string
@@ -33,6 +41,8 @@ export interface ProfileRecord {
   years_of_experience: number | null
   linkedin_url: string | null
   skills: string[] | null
+  linkedin_details?: LinkedInDetails | null
+  linkedin_skills?: string[] | null
   is_onboarded: boolean
 }
 

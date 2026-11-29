@@ -340,6 +340,41 @@ async function signInToOnboarding(page, options) {
   return calls
 }
 
+test('F-003 : un lien LinkedIn suffit à créer et afficher un profil importé', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
+  const linkedinUrl = 'https://www.linkedin.com/in/membre-test'
+  let importCalls = 0
+  try {
+    await page.route(`${appUrl}/api/profile/linkedin`, async (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
+      importCalls++
+      assert.match(route.request().headers().authorization, /^Bearer /)
+      assert.deepEqual(route.request().postDataJSON(), { url: linkedinUrl, role: 'mentor', confirmed: true })
+      return route.fulfill({ json: {
+        ...completedProfile, id: authUser.id, display_name: 'Membre Test', avatar_url: null, created_at: authUser.created_at,
+        linkedin_url: linkedinUrl, linkedin_skills: ['Rust'],
+        linkedin_details: { company: 'Atelier', school: 'Université', experienceMonths: 8, experience: [], education: [] },
+      } })
+    })
+    const calls = await signInToOnboarding(page)
+    await page.getByRole('radio', { name: /Je souhaite devenir mentor/ }).click()
+    await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByRole('heading', { name: 'Importez votre profil LinkedIn' }).waitFor()
+    await page.getByRole('textbox', { name: 'URL de votre profil LinkedIn' }).fill(linkedinUrl)
+    await assertNoOverflowOrSeriousViolation(page)
+    await page.getByRole('checkbox', { name: /J’autorise l’import/ }).focus()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: 'Importer et créer mon profil' }).click()
+    await page.waitForURL(`${appUrl}/`)
+    await page.getByText('Rust', { exact: true }).waitFor()
+    await page.getByText('8 mois', { exact: true }).waitFor()
+    assert.equal(importCalls, 1)
+    assert.deepEqual(calls.completions, [])
+    assert.deepEqual(calls.pageErrors, [])
+  }
+  finally { await page.close() }
+}, { timeout: 60_000 })
+
 test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320px', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
   try {
