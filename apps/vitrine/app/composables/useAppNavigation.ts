@@ -17,9 +17,13 @@ export function resolveAppUrl(baseUrl: string | undefined | null, path: string =
 export function useAppNavigation() {
   const config = useRuntimeConfig()
   const supportEmail = 'collectif@mongulu.cm'
-  const siteHost = /^([a-z0-9-]+\.)?(manzi-mfa-2\.mongulu\.cm)$/.exec(useRequestURL().hostname)
+  const { hostname } = useRequestURL()
+  const customHost = /^(?:([a-z0-9-]+)\.)?manzi-mfa-2\.mongulu\.cm$/.exec(hostname)
+  const workersHost = /^(?:([a-z0-9-]+)-)?manzi-mfa-2\.mongulu\.workers\.dev$/.exec(hostname)
+  const siteHost = customHost ?? workersHost
+  const previewPrefix = siteHost?.[1] ? `${siteHost[1]}.` : ''
   const appBaseUrl = siteHost
-    ? `https://${siteHost[1] ?? ''}app.${siteHost[2]}`
+    ? `https://${previewPrefix}app.manzi-mfa-2.mongulu.cm`
     : config.public?.appUrl as string | undefined
 
   const isAppConfigured = computed(() => {
