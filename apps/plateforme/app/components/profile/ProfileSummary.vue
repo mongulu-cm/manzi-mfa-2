@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
 import type { ProfileRecord } from '../../utils/profile'
+import LinkedInTimeline from './LinkedInTimeline.vue'
 
 const props = withDefaults(defineProps<{
   profile: DeepReadonly<ProfileRecord>
@@ -8,22 +9,23 @@ const props = withDefaults(defineProps<{
 }>(), { skillLabels: () => ({}) })
 
 const roleLabel = computed(() => (props.profile.role === 'mentor' ? 'Mentor' : 'Mentoré'))
-const experience = computed(() => {
-  const imported = props.profile.linkedin_details
-  if (imported && imported.experienceMonths === null) return 'Non calculable'
-  if (imported && imported.experienceMonths !== null && imported.experienceMonths < 12) {
-    return `${imported.experienceMonths} mois`
-  }
-  const years = props.profile.years_of_experience ?? 0
+function formatYears(years: number) {
   if (years === 0) return 'Moins d’un an'
   return years === 1 ? '1 an' : `${years} ans`
+}
+function formatImportedExperience(months: number | null) {
+  if (months === null) return 'Non calculable'
+  if (months < 12) return `${months} mois`
+  return formatYears(Math.floor(months / 12))
+}
+
+const experience = computed(() => {
+  const imported = props.profile.linkedin_details
+  if (!imported) return formatYears(props.profile.years_of_experience ?? 0)
+  return formatImportedExperience(imported.experienceMonths)
 })
 const skills = computed(() => props.profile.linkedin_skills?.map(name => ({ slug: name, label: name }))
   ?? (props.profile.skills ?? []).map(slug => ({ slug, label: props.skillLabels[slug] ?? slug })))
-
-function period(start: string | null, end: string | null) {
-  return [start, end === 'Present' ? 'Aujourd’hui' : end].filter(Boolean).join(' – ')
-}
 </script>
 
 <template>
@@ -120,41 +122,9 @@ function period(start: string | null, end: string | null) {
         >Aucune technologie renseignée</span>
       </dd>
     </dl>
-    <div
-      v-if="profile.linkedin_details?.experience.length"
-      class="space-y-2"
-    >
-      <h3>Postes LinkedIn</h3>
-      <ul class="space-y-2">
-        <li
-          v-for="(job, index) in profile.linkedin_details.experience"
-          :key="index"
-          class="break-words"
-        >
-          <div>{{ [job.title, job.company].filter(Boolean).join(' — ') }}</div>
-          <div class="text-sm text-muted">
-            {{ period(job.start, job.end) }}
-          </div>
-        </li>
-      </ul>
-    </div>
-    <div
-      v-if="profile.linkedin_details?.education.length"
-      class="space-y-2"
-    >
-      <h3>Formations LinkedIn</h3>
-      <ul class="space-y-2">
-        <li
-          v-for="(course, index) in profile.linkedin_details.education"
-          :key="index"
-          class="break-words"
-        >
-          <div>{{ [course.school, course.degree, course.field].filter(Boolean).join(' — ') }}</div>
-          <div class="text-sm text-muted">
-            {{ period(course.start, course.end) }}
-          </div>
-        </li>
-      </ul>
-    </div>
+    <LinkedInTimeline
+      v-if="profile.linkedin_details"
+      :details="profile.linkedin_details"
+    />
   </section>
 </template>

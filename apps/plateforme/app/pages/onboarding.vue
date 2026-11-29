@@ -11,7 +11,6 @@ const auth = useAuth()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const { skills, status, load, retry } = useTechSkills()
 const { data: linkedinImport, pending: checkingImport } = useFetch<{ enabled: boolean }>('/api/profile/linkedin')
 const manual = ref(false)
 const useLinkedInImport = computed(() => linkedinImport.value?.enabled
@@ -22,7 +21,13 @@ const draft = useProfileDraft(userId, { displayName: auth.state.profile?.display
 const saving = ref(false)
 const saveError = ref('')
 const headingId = 'onboarding-step-title'
-const formSteps = ONBOARDING_STEPS.slice(1)
+const invalidLinkedIn = 'Vérifiez que l’adresse mène à votre profil LinkedIn accessible publiquement.'
+const importErrors: Record<number, string> = {
+  400: invalidLinkedIn,
+  401: 'Votre session a expiré. Reconnectez-vous puis réessayez.',
+  422: invalidLinkedIn,
+  429: 'Un import est déjà en cours ou vient d’échouer. Patientez avant de réessayer.',
+}
 
 // Une étape n'est accessible que si les précédentes sont valides (lien ou retour navigateur).
 function reachable(step: OnboardingStep): OnboardingStep {
@@ -45,10 +50,6 @@ watch(() => route.query.etape, (value) => {
   if (step !== draft.value.step) void showStep(step)
 }, { immediate: true })
 
-watch(() => draft.value.step, (step) => {
-  if (step === 'expertise') void load()
-}, { immediate: true })
-
 const next = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) + 1]?.id ?? 'expertise')
 const back = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) - 1]?.id ?? 'role')
 
@@ -58,17 +59,24 @@ async function startManual() {
   await showStep('identite')
 }
 
+async function sessionToken() {
+  const { data } = await useNuxtApp().$supabase?.auth.getSession() ?? {}
+  const token = data?.session?.access_token
+  if (!token) throw createError({ statusCode: 401 })
+  return token
+}
+
+function importErrorMessage(status: number | undefined) {
+  return importErrors[Number(status)]
+    ?? 'L’import est momentanément indisponible. Vous pouvez réessayer ou continuer manuellement.'
+}
+
 async function importLinkedIn(confirmed: true) {
-  if (saving.value || !draft.value.input.role) return
+  if (saving.value) return
   saving.value = true
   saveError.value = ''
   try {
-    const { data } = await useNuxtApp().$supabase?.auth.getSession() ?? {}
-    const token = data?.session?.access_token
-    if (!token) {
-      saveError.value = 'Votre session a expiré. Reconnectez-vous puis réessayez.'
-      return
-    }
+    const token = await sessionToken()
     const profile = await $fetch<ProfileRecord>('/api/profile/linkedin', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -80,15 +88,7 @@ async function importLinkedIn(confirmed: true) {
   catch (error) {
     const status = (error as { statusCode?: number }).statusCode
     if (status === 409) return alreadyCompleted()
-    if (status === 429) {
-      saveError.value = 'Un import est déjà en cours ou vient d’échouer. Patientez avant de réessayer.'
-    }
-    else if (status === 400 || status === 422) {
-      saveError.value = 'Vérifiez que l’adresse mène à votre profil LinkedIn accessible publiquement.'
-    }
-    else {
-      saveError.value = 'L’import est momentanément indisponible. Vous pouvez réessayer ou continuer manuellement.'
-    }
+    saveError.value = importErrorMessage(status)
   }
   finally {
     saving.value = false
@@ -129,11 +129,6 @@ async function finish() {
       Créer votre profil
     </h1>
     <template v-if="userId">
-      <OnboardingStepIndicator
-        v-if="draft.step !== 'role' && !checkingImport && !useLinkedInImport"
-        :steps="formSteps"
-        :current="draft.step"
-      />
       <OnboardingRoleChoice
         v-if="draft.step === 'role'"
         v-model="draft.input"
@@ -156,31 +151,16 @@ async function finish() {
         @back="showStep('role')"
         @manual="startManual"
       />
-      <OnboardingIdentityStep
-        v-else-if="draft.step === 'identite'"
-        v-model="draft.input"
-        :heading-id="headingId"
-        @next="next"
-        @back="back"
-      />
-      <OnboardingCareerStep
-        v-else-if="draft.step === 'parcours'"
-        v-model="draft.input"
-        :heading-id="headingId"
-        @next="next"
-        @back="back"
-      />
-      <OnboardingExpertiseStep
+      <OnboardingManualSteps
         v-else
         v-model="draft.input"
+        :step="draft.step"
         :heading-id="headingId"
-        :skills="skills"
-        :status="status"
         :saving="saving"
         :save-error="saveError"
-        @next="finish"
+        @next="next"
         @back="back"
-        @retry="retry"
+        @finish="finish"
       />
     </template>
     <UAlert

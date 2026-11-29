@@ -78,7 +78,8 @@ function submit() {
     </UForm>
     <UButton
       label="Remplir mon profil manuellement"
-      variant="link"
+      color="neutral"
+      variant="outline"
       :disabled="saving"
       class="min-h-11"
       @click="$emit('manual')"
