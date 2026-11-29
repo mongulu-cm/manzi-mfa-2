@@ -50,6 +50,24 @@ function isLinkedinUrl(value: unknown): boolean {
   return typeof value === 'string' && LINKEDIN_URL_RE.test(value)
 }
 
+/** L’import accepte une fiche individuelle publique, y compris une URL régionale. */
+export function linkedinProfileUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 500 || !URL.canParse(value.trim())) return null
+  const url = new URL(value.trim())
+  if (url.protocol !== 'https:' || url.username || url.password || url.port
+    || !/^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/.test(url.hostname)) return null
+  const slug = /^\/in\/([^/]+)\/?$/.exec(url.pathname)?.[1]
+  if (!slug) return null
+  try {
+    const decoded = decodeURIComponent(slug)
+    if (!/^[\p{L}\p{N}_-]{1,150}$/u.test(decoded)) return null
+    return `https://www.linkedin.com/in/${encodeURIComponent(decoded)}`
+  }
+  catch {
+    return null
+  }
+}
+
 function isStringMax(value: unknown, max: number): boolean {
   return typeof value === 'string' && Array.from(value).length <= max
 }
@@ -134,7 +152,8 @@ export function validateProfileCompletion(
   const fields = options.fields ?? (Object.keys(COMPLETION_RULES) as ProfileCompletionField[])
   const errors: ProfileCompletionErrors = {}
   for (const field of fields) {
-    if (!COMPLETION_RULES[field](input, options.knownSkills)) errors[field] = profileCompletionMessages[field]
+    if (field === 'skills' && input.skills.length > 30) errors.skills = 'Sélectionnez au maximum 30 technologies.'
+    else if (!COMPLETION_RULES[field](input, options.knownSkills)) errors[field] = profileCompletionMessages[field]
   }
   return errors
 }

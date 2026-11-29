@@ -68,7 +68,8 @@ describe('validateProfileCompletion', () => {
     expect(validateProfileCompletion({ ...valid, skills: ['vuejs'] }, { knownSkills })).toEqual({})
     expect(validateProfileCompletion({ ...valid, skills: ['cobol'] }, { knownSkills })).toEqual({ skills: profileCompletionMessages.skills })
     expect(validateProfileCompletion({ ...valid, skills: ['cobol'] })).toEqual({})
-    expect(validateProfileCompletion({ ...valid, skills: Array.from({ length: 31 }, (_, i) => `s${i}`) }).skills).toBeDefined()
+    expect(validateProfileCompletion({ ...valid, skills: Array.from({ length: 31 }, (_, i) => `s${i}`) }).skills)
+      .toBe('Sélectionnez au maximum 30 technologies.')
   })
 
   it('limite la validation aux champs d’une étape', () => {

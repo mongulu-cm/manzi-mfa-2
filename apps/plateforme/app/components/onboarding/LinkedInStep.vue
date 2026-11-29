@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { linkedinProfileUrl } from '../../../../../layers/mongulu/app/types/profile'
+
 defineProps<{ headingId: string, saving: boolean, error: string }>()
 const url = defineModel<string>({ required: true })
 const emit = defineEmits<{ submit: [], back: [], manual: [] }>()
 
-function submit() {
-  if (url.value.trim()) emit('submit')
+function validate() {
+  if (linkedinProfileUrl(url.value)) return []
+  return [
+    { name: 'url', message: 'Saisissez l’adresse publique de votre profil LinkedIn (linkedin.com/in/…).' },
+  ]
 }
 </script>
 
@@ -13,14 +18,17 @@ function submit() {
     <h2
       :id="headingId"
       tabindex="-1"
+      class="m-0 font-display text-3xl leading-tight font-bold text-default sm:text-4xl"
     >
       Importez votre profil LinkedIn
     </h2>
     <p>Collez votre lien pour importer vos postes, formations et compétences LinkedIn via Apify.</p>
     <UForm
       :state="{ url }"
+      :validate="validate"
+      :validate-on="['blur']"
       class="space-y-5"
-      @submit="submit"
+      @submit="emit('submit')"
     >
       <UFormField
         label="URL de votre profil LinkedIn"

@@ -2,7 +2,7 @@
 import * as Sentry from '@sentry/nuxt'
 import { validateProfileCompletion } from '../../../../layers/mongulu/app/types/profile'
 import { profileMessages, profileSaveMessage, saveProfile, type ProfileRecord } from '../utils/profile'
-import { clearProfileDrafts, ONBOARDING_STEPS, parseStep, stepIndex, type OnboardingStep } from '../utils/profile-draft'
+import { clearProfileDrafts, ONBOARDING_STEPS, parseStep, profileDraftStateKey, profileDraftStorage, stepIndex, type OnboardingStep } from '../utils/profile-draft'
 
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'Créer votre profil — Manzi-mfa' })
@@ -12,12 +12,10 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { data: linkedinImport, pending: checkingImport } = useFetch<{ enabled: boolean }>('/api/profile/linkedin')
-const manual = ref(false)
-const useLinkedInImport = computed(() => linkedinImport.value?.enabled
-  && !manual.value && Boolean(auth.state.profile?.display_name?.trim()))
-
 const userId = auth.state.user?.id ?? ''
 const draft = useProfileDraft(userId, { displayName: auth.state.profile?.display_name })
+const useLinkedInImport = computed(() => linkedinImport.value?.enabled
+  && !draft.value.manual && Boolean(auth.state.profile?.display_name?.trim()))
 const saving = ref(false)
 const saveError = ref('')
 const headingId = 'onboarding-step-title'
@@ -42,8 +40,16 @@ async function showStep(step: OnboardingStep) {
   draft.value.step = step
   if (route.query.etape !== step) await router.push({ query: { etape: step } })
   await nextTick()
+  focusHeading()
+}
+
+function focusHeading() {
   document.getElementById(headingId)?.focus()
 }
+
+watch(checkingImport, (pending) => {
+  if (!pending && draft.value?.step !== 'role') focusHeading()
+}, { flush: 'post' })
 
 watch(() => route.query.etape, (value) => {
   const step = reachable(parseStep(value))
@@ -54,7 +60,7 @@ const next = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) + 1]?.i
 const back = () => showStep(ONBOARDING_STEPS[stepIndex(draft.value.step) - 1]?.id ?? 'role')
 
 async function startManual() {
-  manual.value = true
+  draft.value.manual = true
   saveError.value = ''
   await showStep('identite')
 }
@@ -87,7 +93,7 @@ async function importLinkedIn() {
   }
   catch (error) {
     const status = (error as { statusCode?: number }).statusCode
-    if (status === 409) return alreadyCompleted()
+    if (status === 409) return await alreadyCompleted()
     saveError.value = importErrorMessage(status)
   }
   finally {
@@ -97,29 +103,36 @@ async function importLinkedIn() {
 
 async function completed(profile: ProfileRecord) {
   auth.setProfile(profile)
+  await leaveOnboarding()
+}
+
+async function leaveOnboarding() {
   // Quitter la page avant d'effacer le brouillon : le gabarit le lit jusqu'au démontage.
   await navigateTo('/', { replace: true })
-  clearProfileDrafts(globalThis.sessionStorage)
-  clearNuxtState(`profile-draft:${userId}`)
+  clearProfileDrafts(profileDraftStorage())
+  clearNuxtState(profileDraftStateKey(userId))
 }
 
 async function alreadyCompleted() {
   toast.add({ title: profileMessages.alreadyCompleted, color: 'neutral' })
   await auth.loadProfile()
-  await navigateTo('/', { replace: true })
+  await leaveOnboarding()
 }
 
 async function finish() {
   if (saving.value) return
   saving.value = true
   saveError.value = ''
-  const result = await saveProfile(useNuxtApp().$supabase, draft.value.input)
-  saving.value = false
-  if (result.ok) return completed(result.profile)
-  // Seuls le code et l'étape sont transmis : aucune valeur saisie.
-  Sentry.captureMessage('profile_completion_failed', { level: 'warning', tags: { code: result.code, step: 'expertise' } })
-  if (result.code === 'already_completed') return alreadyCompleted()
-  saveError.value = profileSaveMessage(result.code)
+  try {
+    const result = await saveProfile(useNuxtApp().$supabase, draft.value.input)
+    if (result.ok) await completed(result.profile)
+    else if (result.code === 'already_completed') await alreadyCompleted()
+    else {
+      Sentry.captureMessage('profile_completion_failed', { level: 'warning', tags: { code: result.code, step: 'expertise' } })
+      saveError.value = profileSaveMessage(result.code)
+    }
+  }
+  finally { saving.value = false }
 }
 </script>
 

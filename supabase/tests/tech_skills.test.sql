@@ -13,7 +13,7 @@ ALTER TABLE public.profiles DISABLE TRIGGER tr_profiles_skills_in_catalog;
 UPDATE public.profiles SET skills = ARRAY['retired-tool'] WHERE id = 'c0000000-0000-0000-0000-000000000001';
 ALTER TABLE public.profiles ENABLE TRIGGER tr_profiles_skills_in_catalog;
 
-SELECT ok((SELECT count(*) FROM public.tech_skills WHERE is_active) >= 15, 'Le référentiel initial est chargé');
+SELECT is((SELECT count(*) FROM public.tech_skills WHERE is_active), 39::bigint, 'Les 39 technologies du référentiel initial sont chargées');
 SELECT is((SELECT label FROM public.tech_skills WHERE slug = 'vuejs'), 'Vue.js', 'Le libellé est distinct du slug');
 SELECT throws_ok($$INSERT INTO public.tech_skills (slug, label, category) VALUES ('Vue JS', 'Vue', 'frontend')$$, '23514', NULL, 'Slug invalide refusé');
 SELECT throws_ok($$INSERT INTO public.tech_skills (slug, label, category) VALUES ('ok', 'Ok', 'inconnue')$$, '23514', NULL, 'Catégorie inconnue refusée');

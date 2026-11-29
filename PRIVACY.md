@@ -80,11 +80,13 @@ Cloudflare intervient pour l’hébergement, la distribution des ressources et l
 
 Les polices Alegreya et Hanken Grotesk et le logo sont servis par nos sites : leur chargement ne nécessite pas de requête vers Google Fonts. Supabase héberge les comptes, les sessions et les profils. LinkedIn assure la connexion et fournit les informations autorisées. Les photos restent hébergées à l’adresse fournie par LinkedIn : leur affichage entraîne une requête de votre navigateur vers cet hébergeur, sans transmettre l’adresse de la page Manzi-mfa comme référent.
 
+Si vous demandez l’import, Apify exécute l’acteur HarvestAPI à partir de l’URL publique fournie. Apify traite cette URL et les informations publiques récupérées pour fournir le résultat de l’import.
+
 Les informations relatives aux traitements de Cloudflare figurent dans sa [politique de confidentialité](https://www.cloudflare.com/privacypolicy/) et son [accord de traitement des données](https://www.cloudflare.com/cloudflare-customer-dpa/). Vous pouvez nous demander des précisions sur les prestataires intervenant dans le traitement de votre demande.
 
 ### 7. Traitements internationaux
 
-Sentry héberge les événements d’erreur de ce projet aux États-Unis. Cloudflare, Supabase et LinkedIn utilisent des infrastructures internationales et les échanges par courriel peuvent également transiter par d’autres pays. Des traitements peuvent donc avoir lieu hors de votre pays de résidence ; cette politique ne garantit pas une conservation exclusivement au Cameroun ou dans l’Union européenne.
+Sentry héberge les événements d’erreur de ce projet aux États-Unis. Cloudflare, Supabase et LinkedIn utilisent des infrastructures internationales et les échanges par courriel peuvent également transiter par d’autres pays. L’import peut impliquer des traitements hors de l’Union européenne, notamment aux États-Unis, comme le prévoit l’[accord de traitement des données d’Apify](https://docs.apify.com/legal/data-processing-addendum). Des traitements peuvent donc avoir lieu hors de votre pays de résidence ; cette politique ne garantit pas une conservation exclusivement au Cameroun ou dans l’Union européenne.
 
 Les transferts doivent respecter les conditions du droit applicable. Lorsque le RGPD s’applique, les transferts hors de l’Espace économique européen nécessitent un mécanisme autorisé, tel qu’une décision d’adéquation ou des clauses contractuelles types, selon le transfert concerné. Pour obtenir des informations sur les garanties concernant vos données, contactez collectif@mongulu.cm.
 

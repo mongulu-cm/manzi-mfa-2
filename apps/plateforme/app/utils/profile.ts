@@ -86,9 +86,9 @@ export async function completeProfile(client: SupabaseClient, input: ProfileComp
   try {
     result = await client.rpc('complete_profile', {
       p_role: input.role,
-      p_display_name: input.displayName,
-      p_headline: input.headline,
-      p_company_or_school: input.companyOrSchool,
+      p_display_name: input.displayName.trim(),
+      p_headline: input.headline.trim(),
+      p_company_or_school: input.companyOrSchool.trim(),
       p_years_of_experience: input.yearsOfExperience,
       p_linkedin_url: input.linkedinUrl.trim() || null,
       p_skills: input.skills,

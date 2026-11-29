@@ -19,5 +19,17 @@ export const Parcours: Story = {
     await expect(canvas.getByText('(terminée)')).toBeInTheDocument()
   },
 }
-export const Identite: Story = { args: { current: 'identite' } }
-export const Expertise: Story = { args: { current: 'expertise' } }
+export const Identite: Story = {
+  args: { current: 'identite' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Identité').closest('li')).toHaveAttribute('aria-current', 'step')
+    await expect(canvas.queryByText('(terminée)')).not.toBeInTheDocument()
+  },
+}
+export const Expertise: Story = {
+  args: { current: 'expertise' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Expertise').closest('li')).toHaveAttribute('aria-current', 'step')
+    await expect(canvas.getAllByText('(terminée)')).toHaveLength(2)
+  },
+}

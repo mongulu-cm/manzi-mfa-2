@@ -1,14 +1,8 @@
 import { createSupabaseContext, fromSupabaseUrl, type SupabaseContext } from '@supabase/server'
-import { fetchLinkedInProfile, linkedinProfileUrl } from '../../utils/linkedin-profile'
+import { linkedinProfileUrl } from '../../../../../layers/mongulu/app/types/profile'
+import { fetchLinkedInProfile, linkedinImportToken, pendingLinkedInProfileError } from '../../utils/linkedin-profile'
 
 type ImportEvent = Parameters<typeof getRequestURL>[0]
-
-function requireImportToken(token: string, secretKey: string) {
-  if (!token.trim() || !secretKey.startsWith('sb_secret_')) {
-    throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
-  }
-  return token.trim()
-}
 
 function authenticatedUser(context: SupabaseContext | null) {
   if (!context || !context.userClaims?.id) throw createError({ statusCode: 401, statusMessage: 'Authentication required' })
@@ -17,7 +11,8 @@ function authenticatedUser(context: SupabaseContext | null) {
 
 async function authenticate(event: ImportEvent) {
   const config = useRuntimeConfig(event)
-  const token = requireImportToken(config.apifyApiToken, config.supabaseSecretKey)
+  const token = linkedinImportToken(config)
+  if (!token) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
   const authorization = getRequestHeader(event, 'authorization') ?? ''
   const url = config.public.supabaseUrl
   const { data: context } = await createSupabaseContext(new Request(getRequestURL(event), {
@@ -55,10 +50,10 @@ async function importInput(event: ImportEvent) {
 
 async function ensurePendingProfile(context: SupabaseContext, profileId: string) {
   const { data: profile, error: profileError } = await context.supabase.from('profiles')
-    .select('is_onboarded').eq('id', profileId).not('display_name', 'is', null).maybeSingle()
+    .select('is_onboarded, display_name').eq('id', profileId).maybeSingle()
   if (profileError) throw createError({ statusCode: 503, statusMessage: 'Profile unavailable' })
-  if (!profile) throw createError({ statusCode: 422, statusMessage: 'Profile name is required' })
-  if (profile.is_onboarded) throw createError({ statusCode: 409, statusMessage: 'Profile already completed' })
+  const error = pendingLinkedInProfileError(profile)
+  if (error) throw createError(error)
 }
 
 async function reserveImport(context: SupabaseContext, profileId: string) {

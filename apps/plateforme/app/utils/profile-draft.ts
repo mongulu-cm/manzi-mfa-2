@@ -12,9 +12,21 @@ export type OnboardingStep = typeof ONBOARDING_STEPS[number]['id']
 export interface ProfileDraft {
   step: OnboardingStep
   input: ProfileCompletionInput
+  manual?: boolean
 }
 
 const DRAFT_PREFIX = 'manzi:profile-draft:'
+
+export function profileDraftStateKey(userId: string): string {
+  return `profile-draft:${userId}`
+}
+
+export function profileDraftStorage(): Storage | undefined {
+  try {
+    return globalThis.sessionStorage
+  }
+  catch { return undefined }
+}
 
 export function parseStep(value: unknown): OnboardingStep {
   return ONBOARDING_STEPS.find(step => step.id === value)?.id ?? 'role'
@@ -54,13 +66,16 @@ const DRAFT_FIELDS: Record<keyof ProfileCompletionInput, (value: unknown) => boo
 }
 
 function parseDraft(value: unknown): ProfileDraft | null {
-  const input = isObject(value) ? value.input : undefined
-  if (!isObject(input)) return null
+  if (!isObject(value) || !isObject(value.input)) return null
+  const input = value.input
   const entries = Object.entries(DRAFT_FIELDS).map(([field, isValid]) => [field, input[field], isValid(input[field])] as const)
   if (!entries.every(([, , valid]) => valid)) return null
+  const step = parseStep(value.step)
+  const manual = value.manual === true || (value.manual === undefined && (step === 'parcours' || step === 'expertise'))
   // Seuls les champs connus sont repris : une clé ajoutée au stockage est ignorée.
   return {
-    step: parseStep((value as Record<string, unknown>).step),
+    step,
+    ...(manual ? { manual: true } : {}),
     input: Object.fromEntries(entries.map(([field, fieldValue]) => [field, fieldValue])) as unknown as ProfileCompletionInput,
   }
 }
@@ -99,11 +114,11 @@ export function skipsOnboarding(path: string): boolean {
 }
 
 /**
- * Redirection imposée par l'état du profil. Sans profil chargé (erreur), la page
- * affiche l'erreur et propose de réessayer : aucune redirection.
+ * Sans profil chargé, aucune redirection : l’accueil permet de réessayer.
  */
 export function onboardingRedirect(path: string, profile: { is_onboarded: boolean } | null): string | undefined {
   if (!profile) return
-  if (!profile.is_onboarded && path !== '/onboarding') return '/onboarding'
-  if (profile.is_onboarded && path === '/onboarding') return '/'
+  const onOnboarding = path.replace(/\/+$/, '') === '/onboarding'
+  if (!profile.is_onboarded && !onOnboarding) return '/onboarding'
+  if (profile.is_onboarded && onOnboarding) return '/'
 }

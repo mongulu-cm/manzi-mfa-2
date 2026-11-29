@@ -1,21 +1,30 @@
 CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
 
-CREATE FUNCTION private.valid_profile_skills(value text[])
+CREATE FUNCTION private.valid_skill_labels(value text[], max_items integer, max_length integer)
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
 AS $$
   SELECT value IS NULL OR (
-    cardinality(value) <= 30
+    cardinality(value) <= max_items
     AND (cardinality(value) = 0 OR array_ndims(value) = 1)
     AND NOT EXISTS (
       SELECT 1 FROM unnest(value) AS skill
-      WHERE skill IS NULL OR btrim(skill, E' \t\n\r\v\f') = '' OR char_length(skill) > 50
+      WHERE skill IS NULL OR btrim(skill, E' \t\n\r\v\f') = '' OR char_length(skill) > max_length
     )
   );
 $$;
+REVOKE ALL ON FUNCTION private.valid_skill_labels(text[], integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.valid_skill_labels(text[], integer, integer) TO authenticated, service_role;
+
+CREATE FUNCTION private.valid_profile_skills(value text[])
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+RETURN private.valid_skill_labels(value, 30, 50);
 REVOKE ALL ON FUNCTION private.valid_profile_skills(text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.valid_profile_skills(text[]) TO authenticated, service_role;
 
@@ -31,14 +40,14 @@ CREATE TABLE public.profiles (
   linkedin_url text CHECK (linkedin_url IS NULL OR linkedin_url ~* '^https://([a-z0-9-]+\.)*linkedin\.com(/.*)?$'),
   skills text[] DEFAULT '{}'::text[] CHECK (private.valid_profile_skills(skills)),
   linkedin_details jsonb CHECK (jsonb_typeof(linkedin_details) = 'object'),
-  linkedin_skills text[],
+  linkedin_skills text[] CHECK (private.valid_skill_labels(linkedin_skills, 200, 120)),
   bio text CHECK (bio IS NULL OR char_length(bio) <= 1000),
   resume_url text CHECK (resume_url IS NULL OR char_length(resume_url) <= 500),
   is_onboarded boolean NOT NULL DEFAULT false,
   is_active boolean NOT NULL DEFAULT true,
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT profiles_display_name_check CHECK (display_name IS NULL OR char_length(display_name) <= 80),
-  -- Aucun chemin ne peut marquer complet un profil auquel manque un champ requis (F-003).
+  -- L’import termine le profil même si certaines données publiques manquent.
   CONSTRAINT profiles_onboarded_complete CHECK (
     NOT is_onboarded OR (
       role IS NOT NULL
@@ -147,7 +156,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.complete_profile(text, text, text, text, integer, text, text[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.complete_profile(text, text, text, text, integer, text, text[]) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.complete_profile(text, text, text, text, integer, text, text[]) TO authenticated;
 
 CREATE OR REPLACE FUNCTION private.set_updated_at()
@@ -184,7 +193,7 @@ BEGIN
   VALUES (
     NEW.id,
     CASE WHEN jsonb_typeof(NEW.raw_user_meta_data -> 'name') = 'string'
-      THEN nullif(btrim(NEW.raw_user_meta_data ->> 'name'), '') END,
+      THEN nullif(left(btrim(NEW.raw_user_meta_data ->> 'name', E' \t\n\r\v\f'), 80), '') END,
     CASE WHEN jsonb_typeof(NEW.raw_user_meta_data -> 'picture') = 'string'
       AND (NEW.raw_user_meta_data ->> 'picture') ~ '^https://[^/@[:space:]]+(/[^[:space:]]*)?$'
       THEN NEW.raw_user_meta_data ->> 'picture' END

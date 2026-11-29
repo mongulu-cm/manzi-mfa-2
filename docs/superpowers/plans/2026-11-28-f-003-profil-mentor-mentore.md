@@ -46,7 +46,7 @@
 - Create: `supabase/migrations/<ts>_complete_profile.sql` (généré)
 - Modify: `supabase/tests/profiles.test.sql`
 
-- [ ] Ajouter `profiles_onboarded_complete` et la borne de longueur de `display_name`.
+- [ ] Réinitialiser les profils précédemment marqués complets auxquels il manque des données requises dans la migration `20261128161010_reset_incomplete_onboarding.sql`, avant d’ajouter `profiles_onboarded_complete` et la borne de longueur de `display_name`.
 - [ ] Déclarer `public.complete_profile(...)` (spec § 3.3), `GRANT EXECUTE` à `authenticated` seulement.
 - [ ] pgTAP : chaque champ requis manquant refusé ; succès nominal ; un autre profil n’est jamais modifié ; `anon` refusé ; second appel `profile_already_completed` ; utilisateur sans profil `profile_not_found` ; textes normalisés, slugs dédoublonnés.
 
