@@ -85,7 +85,7 @@ describe('import LinkedIn', () => {
 
   it('journalise une erreur réseau sans inclure l’exception du prestataire', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('private details') }))
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('private details')))
     await expect(fetchLinkedInProfile(url, 'mock-token')).rejects.toThrow('linkedin_actor_unavailable')
     expect(warn).toHaveBeenCalledWith({ event: 'linkedin_apify_request_failed', timeout: false })
   })
