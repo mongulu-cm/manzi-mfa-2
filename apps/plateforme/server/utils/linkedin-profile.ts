@@ -1,3 +1,5 @@
+import { linkedinProfileUrl } from '../../../../layers/mongulu/app/types/profile'
+
 const actorEndpoint = 'https://api.apify.com/v2/actors/LpVuK3Zozwuipa5bp/run-sync-get-dataset-items'
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
@@ -10,26 +12,16 @@ function items(value: unknown) {
 }
 
 function label(value: unknown, limit = 120) {
-  return typeof value === 'string' ? Array.from(value.trim().replaceAll('\0', '')).slice(0, limit).join('') || null : null
+  return typeof value === 'string' ? Array.from(value.replaceAll('\0', '').trim()).slice(0, limit).join('') || null : null
 }
 
-const profileHosts = new Set(['linkedin.com', 'www.linkedin.com'])
+export function linkedinImportToken(config: { apifyApiToken: string, supabaseSecretKey: string }): string | undefined {
+  return config.supabaseSecretKey.startsWith('sb_secret_') ? config.apifyApiToken.trim() || undefined : undefined
+}
 
-export function linkedinProfileUrl(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 500 || !URL.canParse(value.trim())) return null
-  const url = new URL(value.trim())
-  if (url.protocol !== 'https:' || url.username || url.password || url.port
-    || !(profileHosts.has(url.hostname) || /^[a-z]{2}\.linkedin\.com$/.test(url.hostname))) return null
-  const slug = /^\/in\/([^/]+)\/?$/.exec(url.pathname)?.[1]
-  if (!slug) return null
-  try {
-    const decoded = decodeURIComponent(slug)
-    if (!/^[\p{L}\p{N}_-]{1,150}$/u.test(decoded)) return null
-    return `https://www.linkedin.com/in/${encodeURIComponent(decoded)}`
-  }
-  catch {
-    return null
-  }
+export function pendingLinkedInProfileError(profile: { is_onboarded: boolean, display_name: string | null } | null) {
+  if (profile?.is_onboarded) return { statusCode: 409, statusMessage: 'Profile already completed' }
+  if (!profile?.display_name?.trim()) return { statusCode: 422, statusMessage: 'Profile name is required' }
 }
 
 function validYear(year: unknown, current: number): year is number {
@@ -88,7 +80,7 @@ export function summarizeLinkedInProfile(value: unknown, now = new Date()) {
     company,
     school,
     experienceMonths,
-    skills: [...skills.values()],
+    skills: [...skills.values()].slice(0, 200),
     experience: jobs.map(job => ({
       title: label(job.position),
       company: label(job.companyName),

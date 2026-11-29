@@ -79,7 +79,7 @@ defineEmits<{ next: [], back: [] }>()
       icon="i-lucide-info"
       color="neutral"
       variant="soft"
-      description="Ces informations servent uniquement à la mise en relation. Le profil d’un mentor est visible des membres connectés ; celui d’un mentoré reste privé."
+      description="Ces informations servent à la mise en relation. Les membres connectés peuvent voir le profil complet d’un mentor actif. Votre e-mail et votre lien LinkedIn restent privés, tout comme le profil d’un mentoré."
     />
   </StepForm>
 </template>

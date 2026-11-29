@@ -6,7 +6,7 @@ import { PROFILE_COLUMNS } from '../../apps/plateforme/app/utils/profile'
 
 const user = { id: 'user-a', email: 'test@example.invalid' } as User
 const profile = { id: user.id, display_name: 'Test', avatar_url: null, created_at: '2026-10-06' }
-function fixture() {
+function fixture(clearDraftState?: (userId: string) => void) {
   let listener: (event: AuthChangeEvent, session: Session | null) => void = () => {}
   const query = {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
@@ -28,7 +28,7 @@ function fixture() {
   }
   const redirectOAuth = vi.fn().mockResolvedValue(undefined)
   return {
-    client, query, redirectOAuth, service: createAuthService(client as unknown as SupabaseClient, redirectOAuth),
+    client, query, redirectOAuth, service: createAuthService(client as unknown as SupabaseClient, redirectOAuth, clearDraftState),
     event: (event: AuthChangeEvent, next: User | null) => listener(event, next ? { user: next } as Session : null),
   }
 }
@@ -36,6 +36,7 @@ function fixture() {
 describe('session de la plateforme', () => {
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('initialise une seule fois et valide le compte restauré', async () => {
@@ -322,11 +323,58 @@ describe('profil complet (F-003)', () => {
 
   it('efface les brouillons de profil à la déconnexion', async () => {
     const removeItem = vi.fn()
+    const clearDraftState = vi.fn()
     vi.stubGlobal('sessionStorage', { length: 1, key: () => 'manzi:profile-draft:user-a', removeItem })
-    const { service } = fixture()
+    const { service } = fixture(clearDraftState)
     await service.initialize()
     expect(await service.logout()).toBe(true)
     expect(removeItem).toHaveBeenCalledWith('manzi:profile-draft:user-a')
+    expect(clearDraftState).toHaveBeenCalledWith('user-a')
+  })
+
+  it('conserve le brouillon si la déconnexion échoue', async () => {
+    const removeItem = vi.fn()
+    const clearDraftState = vi.fn()
+    vi.stubGlobal('sessionStorage', { length: 1, key: () => 'manzi:profile-draft:user-a', removeItem })
+    const { service, client } = fixture(clearDraftState)
+    client.auth.signOut.mockResolvedValueOnce({ error: new Error('offline') } as never)
+    await service.initialize()
+    expect(await service.logout()).toBe(false)
+    expect(removeItem).not.toHaveBeenCalled()
+    expect(clearDraftState).not.toHaveBeenCalled()
+  })
+
+  it('termine la déconnexion si le stockage de session est bloqué', async () => {
+    vi.stubGlobal('sessionStorage', undefined)
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      configurable: true,
+      get: () => {
+        throw new Error('storage blocked')
+      },
+    })
+    const clearDraftState = vi.fn()
+    const { service } = fixture(clearDraftState)
+    await service.initialize()
+    expect(await service.logout()).toBe(true)
+    expect(clearDraftState).toHaveBeenCalledWith('user-a')
+  })
+
+  it('charge le profil du nouveau compte pendant une requête du compte précédent', async () => {
+    const { service, query, event } = fixture()
+    await service.initialize()
+    const previous = Promise.withResolvers<{ data: unknown, error: null }>()
+    const current = Promise.withResolvers<{ data: unknown, error: null }>()
+    query.maybeSingle.mockReturnValueOnce(previous.promise).mockReturnValueOnce(current.promise)
+    const staleLoad = service.ensureProfile()
+    event('SIGNED_IN', { ...user, id: 'user-b' })
+    const currentLoad = service.ensureProfile()
+    previous.resolve({ data: profile, error: null })
+    await staleLoad
+    expect(service.ensureProfile()).toBe(currentLoad)
+    current.resolve({ data: { ...profile, id: 'user-b' }, error: null })
+    await currentLoad
+    expect(service.state.profile?.id).toBe('user-b')
+    expect(query.eq.mock.calls).toEqual([['id', 'user-a'], ['id', 'user-b']])
   })
 })
 

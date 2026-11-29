@@ -38,6 +38,7 @@ else process.exit(Number(process.env.TEST_EXIT_CODE));
         NUXT_PUBLIC_SUPABASE_URL: 'https://test-project.supabase.co',
         NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
         ...secrets,
+        ...(importSecrets ? { NUXT_APIFY_API_TOKEN: ' ', APIFY_API_TOKEN: ' apify_token_fixture ', APIFY_TOKEN: 'unrelated' } : {}),
       },
     })
     expect(result.status).toBe(exitCode)
@@ -71,4 +72,18 @@ it('refuse les placeholders de configuration avant de lancer Wrangler', () => {
   expect(result.status).not.toBe(0)
   expect(result.stderr).toContain('une URL Supabase HTTPS et une clé publishable valide')
   expect(result.stderr).not.toContain('masked-value')
+})
+
+it('refuse une clé historique ou mal configurée pour l’import', () => {
+  const result = spawnSync(process.execPath, [deployment], {
+    encoding: 'utf8',
+    env: {
+      NUXT_PUBLIC_SUPABASE_URL: 'https://test-project.supabase.co',
+      NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      NUXT_SUPABASE_SECRET_KEY: 'invalid-fixture',
+    },
+  })
+  expect(result.status).not.toBe(0)
+  expect(result.stderr).toContain('une clé Supabase de type sb_secret_')
+  expect(result.stderr).not.toContain('invalid-fixture')
 })

@@ -2,7 +2,7 @@
 -- profiles.skills contient des slugs de cette table ; les libellés restent ici.
 CREATE TABLE public.tech_skills (
   slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9][a-z0-9.+#-]{0,49}$'),
-  label text NOT NULL CHECK (char_length(btrim(label)) BETWEEN 1 AND 50),
+  label text NOT NULL CHECK (label ~ '[^[:space:]]' AND char_length(btrim(label)) <= 50),
   category text NOT NULL CHECK (category IN ('langage', 'frontend', 'backend', 'mobile', 'donnees', 'cloud-devops', 'outils')),
   sort_order integer NOT NULL DEFAULT 0,
   is_active boolean NOT NULL DEFAULT true

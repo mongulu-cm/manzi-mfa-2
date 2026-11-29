@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nuxt'
 import { loadTechSkills, type TechSkill } from '../utils/profile'
 
 export function useTechSkills() {
@@ -13,6 +14,7 @@ export function useTechSkills() {
     }
     catch {
       status.value = 'error'
+      Sentry.captureMessage('tech_skills_unavailable', { level: 'warning' })
     }
   }
 

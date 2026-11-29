@@ -19,6 +19,12 @@ const groups = computed(() => groupSkills(props.skills).map(group => ({
 })))
 const knownSkills = computed(() => (props.status === 'ready' ? new Set(props.skills.map(skill => skill.slug)) : undefined))
 
+watch(knownSkills, (catalog) => {
+  if (catalog && model.value.skills.some(slug => !catalog.has(slug))) {
+    model.value.skills = model.value.skills.filter(slug => catalog.has(slug))
+  }
+}, { immediate: true })
+
 function selectedIn(slugs: readonly string[]): string[] {
   return model.value.skills.filter(slug => slugs.includes(slug))
 }

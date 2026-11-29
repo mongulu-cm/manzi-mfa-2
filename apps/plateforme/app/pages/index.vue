@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onboardingRedirect } from '../utils/profile-draft'
+
 definePageMeta({ middleware: 'auth' })
 const auth = useAuth()
 const techSkills = useTechSkills()
@@ -11,8 +13,9 @@ watch(() => auth.state.user?.id, (id) => {
   else if (!auth.state.sessionError) void navigateTo('/login', { replace: true })
 }, { immediate: true })
 // Un profil chargé après « Réessayer » peut encore être incomplet (F-003).
-watch(() => auth.state.profile?.is_onboarded, (onboarded) => {
-  if (onboarded === false) void navigateTo('/onboarding', { replace: true })
+watch(() => auth.state.profile, (profile) => {
+  const redirect = onboardingRedirect('/', profile)
+  if (redirect) void navigateTo(redirect, { replace: true })
 }, { immediate: true })
 async function logout() {
   if (await auth.logout()) await navigateTo('/login', { replace: true })

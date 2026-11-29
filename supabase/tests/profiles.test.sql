@@ -3,7 +3,18 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 -- Assertion functions are available to test roles only until this transaction rolls back.
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 SET search_path = public, extensions;
-SELECT plan(45);
+SELECT plan(49);
+
+SELECT ok(private.valid_profile_skills(ARRAY[repeat('x', 50)]), 'Compétence de 50 caractères acceptée');
+SELECT ok(NOT private.valid_profile_skills(ARRAY[repeat('x', 51)]), 'Compétence de 51 caractères refusée par la contrainte');
+SELECT ok(NOT private.valid_profile_skills(ARRAY[E' \t\n']), 'Compétence blanche refusée par la contrainte');
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  ('a0000000-0000-0000-0000-000000000010', 'long-name@example.invalid', jsonb_build_object('name', repeat('é', 81)));
+SELECT is(
+  (SELECT display_name FROM public.profiles WHERE id = 'a0000000-0000-0000-0000-000000000010'),
+  repeat('é', 80),
+  'Le nom reçu à la connexion est limité à 80 caractères'
+);
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('a0000000-0000-0000-0000-000000000001', 'a@example.invalid', '{"name":"  Membre Test  ","picture":"https://image.example.invalid/photo.png"}'),
@@ -11,7 +22,7 @@ INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('a0000000-0000-0000-0000-000000000003', 'c@example.invalid', '{"name":42,"picture":"http://image.example.invalid/photo.png"}'),
   ('a0000000-0000-0000-0000-000000000004', 'd@example.invalid', '{"name":"   ","picture":{"url":"https://image.example.invalid"}}');
 
-SELECT is((SELECT count(*)::integer FROM public.profiles WHERE id::text LIKE 'a0000000-%'), 4, 'Un profil par inscription');
+SELECT is((SELECT count(*)::integer FROM public.profiles WHERE id::text LIKE 'a0000000-%'), 5, 'Un profil par inscription');
 SELECT is((SELECT display_name FROM public.profiles WHERE id='a0000000-0000-0000-0000-000000000001'), 'Membre Test', 'Nom normalisé');
 SELECT is((SELECT avatar_url FROM public.profiles WHERE id='a0000000-0000-0000-0000-000000000001'), 'https://image.example.invalid/photo.png', 'URL HTTPS conservée');
 SELECT is((SELECT display_name FROM public.profiles WHERE id='a0000000-0000-0000-0000-000000000002'), NULL, 'Nom absent accepté');

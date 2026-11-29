@@ -40,7 +40,13 @@ export const Mentee: Story = {
     await expect(canvas.getByText('Aucune technologie renseignée')).toBeVisible()
   },
 }
-export const UnknownLabels: Story = { args: { skillLabels: {}, profile: { ...profile, years_of_experience: 1 } } }
+export const UnknownLabels: Story = {
+  args: { skillLabels: {}, profile: { ...profile, years_of_experience: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('docker')).toBeVisible()
+    await expect(canvas.getByText('1 an')).toBeVisible()
+  },
+}
 export const Imported: Story = {
   args: {
     profile: {
@@ -60,6 +66,7 @@ export const Imported: Story = {
     await expect(canvas.getByText('7 mois')).toBeVisible()
     await expect(canvas.getByText('Rust')).toBeVisible()
     await expect(canvas.getByText('Postes LinkedIn')).toBeVisible()
+    await expect(canvas.getByText('avr. 2026 – Aujourd’hui')).toBeVisible()
     await expect(canvas.getByText('Formations LinkedIn')).toBeVisible()
   },
 }

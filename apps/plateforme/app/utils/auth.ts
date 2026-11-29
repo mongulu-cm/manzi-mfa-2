@@ -1,7 +1,7 @@
 import { reactive, readonly } from 'vue'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { PROFILE_COLUMNS, type ProfileRecord } from './profile'
-import { clearProfileDrafts } from './profile-draft'
+import { clearProfileDrafts, profileDraftStorage } from './profile-draft'
 
 export type Profile = ProfileRecord
 
@@ -24,7 +24,11 @@ export function safeAvatarUrl(value: unknown): string | undefined {
 }
 
 // Une instance par application, créée par le plugin client ; aucun état global.
-export function createAuthService(client: SupabaseClient | null, redirectOAuth: (url: string) => Promise<void>) {
+export function createAuthService(
+  client: SupabaseClient | null,
+  redirectOAuth: (url: string) => Promise<void>,
+  clearDraftState?: (userId: string) => void,
+) {
   const state = reactive({
     configured: Boolean(client),
     ready: false,
@@ -58,6 +62,7 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
     }
     if (state.user?.id !== user?.id) {
       profileRequest++
+      pendingProfile = undefined
       state.profile = null
       state.profileError = ''
       state.profileLoading = false
@@ -90,10 +95,11 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
   // Les redirections attendent le profil sans relancer une requête déjà en cours.
   function ensureProfile(): Promise<void> {
     if (state.profile?.id === state.user?.id && state.profile) return Promise.resolve()
-    pendingProfile ??= loadProfile().finally(() => {
-      pendingProfile = undefined
+    if (pendingProfile) return pendingProfile
+    const request = loadProfile().finally(() => {
+      if (pendingProfile === request) pendingProfile = undefined
     })
-    return pendingProfile
+    return pendingProfile = request
   }
 
   // Profil retourné par complete_profile : seul celui du compte courant est retenu.
@@ -203,11 +209,13 @@ export function createAuthService(client: SupabaseClient | null, redirectOAuth: 
     if (!client || state.signingOut) return false
     state.signingOut = true
     state.actionError = ''
+    const userId = state.user?.id
     try {
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw error
       setUser(null)
-      clearProfileDrafts(globalThis.sessionStorage)
+      clearProfileDrafts(profileDraftStorage())
+      if (userId) clearDraftState?.(userId)
       return true
     }
     catch {

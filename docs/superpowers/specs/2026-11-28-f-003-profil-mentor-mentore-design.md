@@ -46,6 +46,8 @@ Maquettes Stitch : choix du rôle, étapes 2/3 « Parcours » et 3/3 « Expertis
 ```
 /login ──► /  (profil non complété) ──► /onboarding
                                         ├─ 0. Choix du rôle      « Je cherche un mentor » / « Je souhaite devenir mentor »
+                                        ├─ Import LinkedIn si disponible ──► Coller l’URL publique ──► / (profil importé)
+                                        │   « Remplir mon profil manuellement » ouvre les étapes suivantes.
                                         ├─ 1. Identité           Nom (prérempli depuis LinkedIn, modifiable)
                                         ├─ 2. Parcours           Métier*, Années d’expérience*, Entreprise ou École*, Profil LinkedIn
                                         └─ 3. Expertise          Stack (puces du référentiel, facultatif) ──► « Finaliser mon profil »
@@ -89,14 +91,18 @@ CONSTRAINT profiles_onboarded_complete CHECK (
   NOT is_onboarded OR (
     role IS NOT NULL
     AND nullif(btrim(display_name), '') IS NOT NULL
-    AND nullif(btrim(headline), '') IS NOT NULL
-    AND nullif(btrim(company_or_school), '') IS NOT NULL
-    AND years_of_experience IS NOT NULL
+    AND (
+      linkedin_details IS NOT NULL OR (
+        nullif(btrim(headline), '') IS NOT NULL
+        AND nullif(btrim(company_or_school), '') IS NOT NULL
+        AND years_of_experience IS NOT NULL
+      )
+    )
   )
 )
 ```
 
-Aucun chemin — interface, appel direct à l’API Supabase ou futur code — ne peut produire un profil marqué complet avec un champ requis manquant. Les profils existants ont tous `is_onboarded = false` : la contrainte s’applique sans reprise de données (vérifié par la migration).
+Le parcours manuel exige le métier, l’entreprise ou l’école et les années d’expérience pour terminer le profil. L’import exige le rôle et le nom et exploite les informations disponibles sur LinkedIn. La migration réinitialise les anciens profils marqués complets auxquels il manque un champ requis avant d’appliquer la contrainte.
 
 `display_name` doit aussi devenir modifiable avec une longueur bornée : `CHECK (display_name IS NULL OR char_length(display_name) <= 80)` (il est déjà dans le `GRANT UPDATE` de F-017).
 

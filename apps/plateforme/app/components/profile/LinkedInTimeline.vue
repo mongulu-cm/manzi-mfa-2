@@ -4,8 +4,21 @@ import type { LinkedInDetails } from '../../utils/profile'
 
 const props = defineProps<{ details: DeepReadonly<LinkedInDetails> }>()
 
+const months: Record<string, string> = {
+  jan: 'janv.', feb: 'févr.', mar: 'mars', apr: 'avr.', may: 'mai', jun: 'juin',
+  jul: 'juil.', aug: 'août', sep: 'sept.', oct: 'oct.', nov: 'nov.', dec: 'déc.',
+}
+
+function localDate(date: string | null) {
+  if (date === 'Present') return 'Aujourd’hui'
+  return date?.replace(/^([a-z]{3})[a-z]*\s+(\d{4})$/i, (text, month: string, year: string) => {
+    const localized = months[month.toLowerCase()]
+    return localized ? `${localized} ${year}` : text
+  })
+}
+
 function period(start: string | null, end: string | null) {
-  return [start, end === 'Present' ? 'Aujourd’hui' : end].filter(Boolean).join(' – ')
+  return [localDate(start), localDate(end)].filter(Boolean).join(' – ')
 }
 
 const sections = computed(() => [

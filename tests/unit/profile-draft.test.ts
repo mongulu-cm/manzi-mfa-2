@@ -5,6 +5,7 @@ import {
   onboardingRedirect,
   ONBOARDING_STEPS,
   parseStep,
+  profileDraftStateKey,
   readDraft,
   skipsOnboarding,
   stepIndex,
@@ -49,11 +50,13 @@ describe('brouillon', () => {
 
   it('relit le brouillon écrit pour le même utilisateur seulement', () => {
     const storage = new MemoryStorage()
-    const draft = { ...emptyDraft({ displayName: 'Awa' }), step: 'parcours' as const }
+    const draft = { ...emptyDraft({ displayName: 'Awa' }), step: 'parcours' as const, manual: true }
     draft.input.role = 'mentor'
     draft.input.yearsOfExperience = 4
     writeDraft(storage, 'user-a', draft)
     expect(readDraft(storage, 'user-a')).toEqual(draft)
+    expect(profileDraftStateKey('user-a')).toBe('profile-draft:user-a')
+    expect(onboardingRedirect('/onboarding/', { is_onboarded: true })).toBe('/')
     expect(readDraft(storage, 'user-b')).toBeNull()
   })
 
@@ -76,6 +79,12 @@ describe('brouillon', () => {
     const storage = new MemoryStorage()
     storage.setItem('manzi:profile-draft:user-a', JSON.stringify({ step: 'role', input: { ...emptyDraft().input, isAdmin: true } }))
     expect(readDraft(storage, 'user-a')?.input).not.toHaveProperty('isAdmin')
+  })
+
+  it('reprend un ancien brouillon déjà avancé dans le parcours manuel', () => {
+    const storage = new MemoryStorage()
+    writeDraft(storage, 'user-a', { ...emptyDraft(), step: 'expertise' })
+    expect(readDraft(storage, 'user-a')?.manual).toBe(true)
   })
 
   it('corrige une étape inconnue sans perdre les réponses', () => {
