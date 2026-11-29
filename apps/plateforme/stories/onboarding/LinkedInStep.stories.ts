@@ -11,13 +11,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Confirm: Story = {
+export const Submit: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const submit = canvas.getByRole('button', { name: 'Importer et créer mon profil' })
-    await expect(submit).toBeDisabled()
-    await userEvent.click(canvas.getByRole('checkbox', { name: /J’autorise l’import/ }))
+    await expect(submit).toBeEnabled()
     await userEvent.click(submit)
-    await expect(args.onSubmit).toHaveBeenCalledWith(true)
+    await expect(args.onSubmit).toHaveBeenCalledTimes(1)
   },
 }
 

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 defineProps<{ headingId: string, saving: boolean, error: string }>()
 const url = defineModel<string>({ required: true })
-const confirmed = ref(false)
-const emit = defineEmits<{ submit: [confirmed: true], back: [], manual: [] }>()
+const emit = defineEmits<{ submit: [], back: [], manual: [] }>()
 
 function submit() {
-  if (confirmed.value && url.value.trim()) emit('submit', true)
+  if (url.value.trim()) emit('submit')
 }
 </script>
 
@@ -17,9 +16,9 @@ function submit() {
     >
       Importez votre profil LinkedIn
     </h2>
-    <p>Collez votre lien pour créer votre profil à partir de vos postes, formations et compétences LinkedIn.</p>
+    <p>Collez votre lien pour importer vos postes, formations et compétences LinkedIn via Apify.</p>
     <UForm
-      :state="{ url, confirmed }"
+      :state="{ url }"
       class="space-y-5"
       @submit="submit"
     >
@@ -40,11 +39,6 @@ function submit() {
           :ui="{ base: 'min-h-11' }"
         />
       </UFormField>
-      <UCheckbox
-        v-model="confirmed"
-        label="Ce lien est le mien. J’autorise l’import de mon profil via Apify."
-        :disabled="saving"
-      />
       <UAlert
         v-if="error"
         role="alert"
@@ -63,7 +57,7 @@ function submit() {
           type="submit"
           label="Importer et créer mon profil"
           :loading="saving"
-          :disabled="!confirmed || !url.trim()"
+          :disabled="!url.trim()"
           class="min-h-11"
         />
         <UButton

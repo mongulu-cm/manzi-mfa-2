@@ -46,8 +46,8 @@ function isMentoringRole(value: unknown): value is 'mentor' | 'mentee' {
 }
 
 async function importInput(event: ImportEvent) {
-  const { url, role, confirmed } = await readBody<{ url?: unknown, role?: unknown, confirmed?: unknown } | null>(event) ?? {}
-  if (!isMentoringRole(role) || confirmed !== true) {
+  const { url, role } = await readBody<{ url?: unknown, role?: unknown } | null>(event) ?? {}
+  if (!isMentoringRole(role)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid LinkedIn profile request' })
   }
   return { linkedinUrl: requireLinkedInUrl(url), role }
