@@ -60,5 +60,13 @@ async function retry() {
       :profile="auth.state.profile"
       :skill-labels="skillLabels"
     />
+    <UButton
+      v-if="auth.state.profile?.is_onboarded && auth.state.profile.can_publish_jobs"
+      to="/offres/publier"
+      label="Publier une offre"
+      icon="i-lucide-megaphone"
+      variant="outline"
+      class="min-h-11"
+    />
   </AuthProfileWelcome>
 </template>
