@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { applyAction, formatPublishedAt, jobBoardMessages, jobOfferTypeLabel, type JobOffer } from '../../utils/job-board'
+import { formatPublishedAt, jobBoardMessages, jobOfferTypeLabel, type JobOffer } from '../../utils/job-board'
+import JobsApplyCard from './JobsApplyCard.vue'
+import JobsLoadState from './JobsLoadState.vue'
 
 const props = defineProps<{
   offer: JobOffer | null
@@ -7,7 +9,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ retry: [] }>()
 
-const action = computed(() => (props.offer ? applyAction(props.offer) : null))
 const published = computed(() => (props.offer ? formatPublishedAt(props.offer.created_at) : ''))
 </script>
 
@@ -24,42 +25,19 @@ const published = computed(() => (props.offer ? formatPublishedAt(props.offer.cr
       Toutes les offres
     </ULink>
 
-    <div
-      v-if="status === 'loading'"
-      aria-busy="true"
-      class="space-y-4"
+    <JobsLoadState
+      v-if="status !== 'ready'"
+      :status="status"
+      loading-label="Chargement de l’offre…"
+      :error-message="jobBoardMessages.detail"
+      :skeletons="['h-10 w-3/4', 'h-40']"
+      loading-class="space-y-4"
+      @retry="emit('retry')"
     >
-      <span
-        role="status"
-        class="sr-only"
-      >Chargement de l’offre…</span>
-      <USkeleton
-        aria-hidden="true"
-        class="h-10 w-3/4"
-      />
-      <USkeleton
-        aria-hidden="true"
-        class="h-40"
-      />
-    </div>
-
-    <div
-      v-else-if="status === 'error'"
-      class="space-y-4"
-    >
-      <h1>Offre</h1>
-      <UAlert
-        role="alert"
-        color="error"
-        variant="soft"
-        :title="jobBoardMessages.detail"
-      />
-      <UButton
-        label="Réessayer"
-        class="min-h-11"
-        @click="emit('retry')"
-      />
-    </div>
+      <template #error-title>
+        <h1>Offre</h1>
+      </template>
+    </JobsLoadState>
 
     <div
       v-else-if="!offer"
@@ -119,39 +97,7 @@ const published = computed(() => (props.offer ? formatPublishedAt(props.offer.cr
         </p>
       </section>
 
-      <section
-        aria-labelledby="job-offer-apply"
-        class="space-y-3 rounded-2xl border border-[#D9D9D9] bg-white p-5"
-      >
-        <h2
-          id="job-offer-apply"
-          class="m-0 font-display text-xl font-bold"
-        >
-          Candidater
-        </h2>
-        <template v-if="action">
-          <UButton
-            :to="action.href"
-            :target="action.external ? '_blank' : undefined"
-            :rel="action.external ? 'noopener noreferrer' : undefined"
-            :trailing-icon="action.external ? 'i-lucide-external-link' : 'i-lucide-mail'"
-            :aria-label="action.external
-              ? `Candidater sur ${action.label} (site externe, nouvel onglet)`
-              : `Candidater par email à ${action.label}`"
-            label="Candidater"
-            class="min-h-11"
-          />
-          <p class="m-0 text-sm break-words text-muted">
-            {{ action.external ? `Vous serez redirigé vers ${action.label}.` : `Par email : ${action.label}` }}
-          </p>
-        </template>
-        <p
-          v-else
-          class="m-0"
-        >
-          Les modalités de candidature ne sont pas renseignées. Contactez le collectif à collectif@mongulu.cm.
-        </p>
-      </section>
+      <JobsApplyCard :offer="offer" />
     </article>
   </div>
 </template>
