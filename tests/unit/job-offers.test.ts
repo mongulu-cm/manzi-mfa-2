@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  emptyJobOffer,
+  jobOfferMessages,
+  publishJobOffer,
+  validateJobOffer,
+  type JobOfferInput,
+} from '../../apps/plateforme/app/utils/job-offers'
+
+const valid: JobOfferInput = {
+  type: 'alternance',
+  title: 'Développeur·se Vue.js',
+  company: 'Mongulu',
+  location: 'Douala ou à distance',
+  description: 'Rejoindre une équipe produit pour construire la plateforme de mentorat.',
+  applyUrl: 'https://example.com/jobs/1',
+  applyEmail: '',
+}
+
+function clientReturning(result: { data?: unknown, error?: { code?: string } | null } | Error) {
+  const single = vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve({ data: null, error: null, ...result })))
+  const insert = vi.fn(() => ({ select: () => ({ single }) }))
+  const from = vi.fn(() => ({ insert }))
+  return { client: { from } as unknown as SupabaseClient, from, insert }
+}
+
+describe('validateJobOffer', () => {
+  it('accepte une offre complète avec un lien ou un e-mail', () => {
+    expect(validateJobOffer(valid)).toEqual({})
+    expect(validateJobOffer({ ...valid, applyUrl: '', applyEmail: 'jobs@example.com' })).toEqual({})
+    expect(validateJobOffer({ ...valid, type: 'emploi', applyEmail: ' rh@example.cm ' })).toEqual({})
+  })
+
+  it('signale chaque champ requis d’une offre vide, sans reprendre les valeurs', () => {
+    expect(validateJobOffer(emptyJobOffer())).toEqual({
+      type: jobOfferMessages.type,
+      title: jobOfferMessages.title,
+      company: jobOfferMessages.company,
+      location: jobOfferMessages.location,
+      description: jobOfferMessages.description,
+      applyUrl: jobOfferMessages.applyChannel,
+    })
+  })
+
+  it.each([
+    ['type', 'cdi'],
+    ['title', 'ab'],
+    ['title', 'a'.repeat(121)],
+    ['company', ' X '],
+    ['location', 'a'.repeat(121)],
+    ['description', 'Trop court'],
+    ['description', 'a'.repeat(5001)],
+    ['applyUrl', 'http://example.com'],
+    ['applyUrl', 'https://user@example.com'],
+    ['applyEmail', 'pas-un-email'],
+  ] as const)('refuse %s = %j', (field, value) => {
+    expect(Object.keys(validateJobOffer({ ...valid, [field]: value }))).toEqual([field])
+  })
+
+  it('compte les caractères Unicode et ignore les espaces de bord', () => {
+    expect(validateJobOffer({ ...valid, title: `  ${'👋'.repeat(120)}  ` })).toEqual({})
+  })
+})
+
+describe('publishJobOffer', () => {
+  it('envoie des valeurs nettoyées sans auteur ni état', async () => {
+    const offer = { id: 'o1', title: valid.title, status: 'active' }
+    const { client, from, insert } = clientReturning({ data: offer })
+    const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' })
+    expect(result).toEqual({ ok: true, offer })
+    expect(from).toHaveBeenCalledWith('job_offers')
+    expect(insert).toHaveBeenCalledWith({
+      type: 'alternance',
+      title: valid.title,
+      company: valid.company,
+      location: valid.location,
+      description: valid.description,
+      apply_url: valid.applyUrl,
+      apply_email: null,
+    })
+  })
+
+  it('n’envoie rien quand l’offre est invalide', async () => {
+    const { client, from } = clientReturning({ data: {} })
+    expect(await publishJobOffer(client, { ...valid, title: '' })).toEqual({ ok: false, code: 'invalid' })
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ error: { code: '42501' } }, 'forbidden'],
+    [{ error: { code: '23514' } }, 'invalid'],
+    [{ error: { code: '22001' } }, 'invalid'],
+    [{ error: { code: 'PGRST301' } }, 'unavailable'],
+    [{ data: null }, 'unavailable'],
+    [new Error('network'), 'unavailable'],
+  ] as const)('traduit l’échec %j en %s', async (response, code) => {
+    const { client } = clientReturning(response as never)
+    expect(await publishJobOffer(client, valid)).toEqual({ ok: false, code })
+  })
+
+  it('signale une plateforme sans client Supabase', async () => {
+    expect(await publishJobOffer(null, valid)).toEqual({ ok: false, code: 'unavailable' })
+  })
+})

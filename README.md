@@ -281,3 +281,21 @@ La page `/ressources` de la vitrine présente une sélection de services externe
 **Vérifier les liens.** `npm run test:resource-links` interroge chaque lien (hors CI) : `ok` pour une réponse 2xx/3xx, `à vérifier` pour 401, 403 ou 429 (souvent une protection anti-robot, par exemple LeetCode : contrôler dans un navigateur), `cassé` pour les autres réponses ou une erreur réseau, ce qui fait échouer la commande. Le lancer avant chaque PR de contenu et une fois par mois. Les visiteurs peuvent signaler un lien cassé par e-mail depuis la page.
 
 **Évolution.** F-013 ajoutera la proposition et la modération des ressources en base. La page ne dépend que d’une liste d’`InterviewResource` : la source pourra devenir les ressources `publiée` sans changer l’affichage.
+
+## Publication d’offres communautaires (F-010)
+
+La page `/offres/publier` de la plateforme permet aux membres et partenaires autorisés de publier un emploi, un stage ou une alternance. Le bouton « Publier une offre » n’apparaît sur `/` que pour eux ; un autre membre qui ouvre la page voit un message l’invitant à contacter l’équipe Mongulu.
+
+**Politique retenue.** Liste blanche, publication directe : une offre valide est active dès sa soumission, sans validation préalable. Est autorisé un profil complet (`is_onboarded`), actif (`is_active`) et inscrit sur la liste blanche (`profiles.can_publish_jobs`). La politique RLS `job_offers_insert_authorized` applique cette règle en base ; l’interface ne fait que la refléter.
+
+**Autoriser ou retirer un publicateur.** Le client ne peut pas modifier `can_publish_jobs`. Depuis le SQL Editor Supabase (rôle `postgres`), sur le projet visé :
+
+```sql
+UPDATE public.profiles SET can_publish_jobs = true WHERE id = '<uuid du compte>';  -- false pour retirer
+```
+
+L’identifiant se trouve dans **Authentication → Users**. Retirer l’autorisation n’affecte pas les offres déjà publiées ; leur fermeture relève de F-011.
+
+**Données.** `public.job_offers` stocke le type (`emploi`, `stage`, `alternance`), l’intitulé, l’entreprise, le lieu, la description, un lien `https` et/ou une adresse e-mail de candidature (au moins l’un des deux), l’auteur (`author_id`, fixé à `auth.uid()`), l’état (`active`, `closed`, `withdrawn`, fixé à `active` à la publication) et les dates. Les membres connectés lisent les offres actives (`job_offers_read_active`, base du Job Board F-009) ; l’auteur lit aussi ses offres inactives (`job_offers_read_own`). Aucune modification ni suppression cliente avant F-011. Les échecs de publication sont signalés à Sentry avec leur code seulement (`invalid`, `forbidden`, `unavailable`), sans valeur saisie.
+
+Tests : `tests/unit/job-offers.test.ts`, stories `apps/plateforme/stories/jobs/`, pgTAP `supabase/tests/job_offers.test.sql`.

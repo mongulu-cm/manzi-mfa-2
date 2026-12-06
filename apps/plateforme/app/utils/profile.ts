@@ -20,7 +20,7 @@ export interface TechSkill {
 }
 
 /** Colonnes du profil lues par l'espace connecté ; resume_url et bio ne sont pas utiles ici. */
-export const PROFILE_COLUMNS = 'id, display_name, avatar_url, created_at, role, headline, company_or_school, years_of_experience, linkedin_url, skills, linkedin_details, linkedin_skills, is_onboarded'
+export const PROFILE_COLUMNS = 'id, display_name, avatar_url, created_at, role, headline, company_or_school, years_of_experience, linkedin_url, skills, linkedin_details, linkedin_skills, is_onboarded, can_publish_jobs'
 
 export interface LinkedInDetails {
   company: string | null
@@ -44,6 +44,8 @@ export interface ProfileRecord {
   linkedin_details?: LinkedInDetails | null
   linkedin_skills?: string[] | null
   is_onboarded: boolean
+  /** Liste blanche des publicateurs d'offres (F-010) ; absente des réponses antérieures. */
+  can_publish_jobs?: boolean
 }
 
 export const profileMessages = {
