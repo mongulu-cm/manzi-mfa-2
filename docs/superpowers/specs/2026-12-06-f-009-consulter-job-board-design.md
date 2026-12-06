@@ -7,7 +7,7 @@
 - **Exigences sources** : `R-054`
 - **Éléments d’architecture** : `AR-005`, `AR-007`, `AR-008`
 - **Date** : 2026-12-06
-- **Statut** : Proposition (accès validé, plan à valider)
+- **Statut** : Validée (accès réservé aux membres connectés, plan validé le 2026-12-06)
 
 ---
 
@@ -21,7 +21,7 @@ Un membre parcourt les offres communautaires (emploi, stage, alternance), identi
 | --- | --- | --- |
 | Droit de lecture au lancement | **Membres connectés**, dans `apps/plateforme` (décision de Franck, 2026-12-06) | Question ouverte dans l’issue ; commencer fermé est réversible |
 | Source des données | Table `public.job_offers`, **créée par F-010** (#18) | F-009 ne fait que lire ; un seul propriétaire du schéma évite deux migrations concurrentes |
-| Statut « active » | `status = 'active'` (valeurs F-010 : `active`, `closed`, `withdrawn`, éventuellement `pending`) | Aligné avec le fil F-010 |
+| Statut « active » | `status = 'active'` (valeurs F-010 : `active`, `closed`, `withdrawn`) | Aligné avec F-010 |
 
 ### Critères d’acceptation et réponse apportée
 
@@ -29,7 +29,7 @@ Un membre parcourt les offres communautaires (emploi, stage, alternance), identi
 | --- | --- |
 | Seules les offres actives par défaut | Requête filtrée `status = 'active'`, triée par `created_at` décroissant ; la RLS de F-010 limite déjà la lecture aux offres actives |
 | Type visible | Badge texte « Emploi », « Stage » ou « Alternance » sur chaque carte et dans le détail ; filtre par type |
-| Informations pour poursuivre | Détail : titre, entreprise, lieu, modalités, description, date de publication et action de candidature (lien externe ou email) |
+| Informations pour poursuivre | Détail : titre, entreprise, lieu, description, date de publication et action de candidature (lien externe ou email) |
 | États vide, chargement, erreur | Squelettes au chargement, message vide (global ou par filtre), `UAlert` d’erreur avec « Réessayer » |
 | Politique d’accès configurable | Policy SELECT `authenticated` séparée et nommée (F-010) ; ouverture publique = ajout d’une policy `anon` + middleware conditionné par une option de config (§ 5) |
 
@@ -43,7 +43,7 @@ Un membre parcourt les offres communautaires (emploi, stage, alternance), identi
 
 ## 2. Données lues
 
-Colonnes attendues de `job_offers` (définitives selon F-010) : `id`, `type` (`emploi` | `stage` | `alternance`), `title`, `company`, `location`, infos de modalité (contrat, télétravail), `description`, `apply_url` ou `apply_email`, `status`, `created_at`, `updated_at`.
+Colonnes lues dans `job_offers` (schéma F-010, `supabase/schemas/job_offers.sql`) : `id`, `type` (`emploi` | `stage` | `alternance`), `title`, `company`, `location`, `description`, `apply_url`, `apply_email`, `created_at`. `author_id` et `status` ne sont pas exposés à l’interface. La RLS F-010 (`job_offers_read_active`) limite la lecture des membres connectés aux offres `active` ; l’auteur lit aussi les siennes (`job_offers_read_own`), d’où le filtre explicite `status = 'active'` côté client.
 
 - Types et libellés dans `apps/plateforme/app/utils/job-offers.ts` : `JobOfferType`, `jobOfferTypeLabel`, `applyAction(offer)` (lien `https:` ou `mailto:` ; aucune action si aucune donnée valide).
 - Composable `useJobOffers()` : `list(type?)` et `get(id)` via le client Supabase existant (`utils/supabase.ts`), états `loading` / `error` / données. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
@@ -82,7 +82,7 @@ Conforme à `DESIGN.md`, fonctionnel dès 320 px, cibles ≥ 44 px, type jamais 
 | --- | --- |
 | Unitaires | `jobOfferTypeLabel`, `applyAction` (URL https, mailto, données invalides), filtre et tri |
 | Stories + a11y | `JobOfferCard` (défaut, textes longs, chaque type), liste (chargement, vide, vide filtré, erreur), détail |
-| DB | Un utilisateur connecté ne lit pas d’offre `closed`/`withdrawn` ; `anon` ne lit rien (si le harnais `tests/db` le permet) |
+| DB | Couvert par `supabase/tests/job_offers.test.sql` (F-010) : lecture des seules offres actives, aucun accès `anon` |
 | E2E | Accès redirigé vers `/login` sans session ; parcours liste → détail si l’auth de test (F-022) est disponible |
 
 ---
@@ -95,6 +95,5 @@ Aujourd’hui : policy `authenticated` (F-010) + middleware `auth`. Pour ouvrir 
 
 ## 6. Décisions à confirmer
 
-1. Colonnes finales de `job_offers` (fil F-010).
-2. Libellé de navigation « Offres ».
-3. Mise en page sans maquette Stitch accessible : liste en cartes, détail sur une page.
+1. Libellé de navigation « Offres ».
+2. Mise en page sans maquette Stitch accessible : liste en cartes, détail sur une page.

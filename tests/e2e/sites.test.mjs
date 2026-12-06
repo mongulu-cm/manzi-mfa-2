@@ -87,6 +87,18 @@ const techSkills = [
   { slug: 'vuejs', label: 'Vue.js', category: 'frontend' },
   { slug: 'docker', label: 'Docker', category: 'cloud-devops' },
 ]
+const jobOffers = [
+  {
+    id: '8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11', type: 'emploi', title: 'Développeuse back-end Node.js',
+    company: 'Entreprise Exemple', location: 'Douala', description: 'Équipe produit, stack Node.js et PostgreSQL.',
+    apply_url: 'https://jobs.example.invalid/backend', apply_email: null, created_at: '2026-12-01T09:00:00Z',
+  },
+  {
+    id: '2c9b6a1e-0d5f-4f3a-9b7e-3a1c2d4e5f60', type: 'stage', title: 'Stage DevOps de six mois',
+    company: 'Startup Exemple', location: 'Yaoundé', description: 'Automatisation des déploiements et supervision.',
+    apply_url: null, apply_email: 'stages@example.invalid', created_at: '2026-11-28T09:00:00Z',
+  },
+]
 function authSession(user = authUser) {
   const exp = Math.floor(Date.now() / 1000) + 3600
   const access_token = [
@@ -95,7 +107,7 @@ function authSession(user = authUser) {
   return { access_token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'test-refresh-token', user }
 }
 async function mockAuth(page, options = {}) {
-  const calls = { exchanges: 0, authorizations: 0, completions: [] }
+  const calls = { exchanges: 0, authorizations: 0, completions: [], jobOffers: [] }
   await page.route(`${appUrl}/api/auth/linkedin`, async (route) => {
     calls.authorizations++
     assert.equal(route.request().method(), 'POST')
@@ -139,6 +151,21 @@ async function mockAuth(page, options = {}) {
       '/rest/v1/tech_skills': async () => {
         if (options.skillsError) await route.fulfill({ status: 500, json: { message: 'database unavailable' } })
         else await route.fulfill({ json: techSkills })
+      },
+      '/rest/v1/job_offers': async () => {
+        calls.jobOffers.push(url.search)
+        assert.equal(url.searchParams.get('status'), 'eq.active')
+        if (options.jobOffersError) {
+          options.jobOffersError = false
+          await route.fulfill({ status: 500, json: { message: 'private-database-detail' } })
+          return
+        }
+        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+        const type = url.searchParams.get('type')?.replace(/^eq\./, '')
+        const rows = jobOffers.filter(offer => (!id || offer.id === id) && (!type || offer.type === type))
+        // maybeSingle() demande un objet ; la liste reçoit un tableau.
+        const single = route.request().headers().accept?.includes('vnd.pgrst.object')
+        await route.fulfill(single ? (rows[0] ? { json: rows[0] } : { status: 406, json: { code: 'PGRST116', message: 'no rows' } }) : { json: rows })
       },
       '/rest/v1/rpc/complete_profile': async () => {
         assert.equal(route.request().method(), 'POST')
@@ -340,6 +367,51 @@ async function signInToOnboarding(page, options) {
   await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
   return calls
 }
+
+test('F-009 : le Job Board est réservé aux membres et mène à la candidature', async () => {
+  const anonymous = await browser.newPage()
+  try {
+    await anonymous.goto(`${appUrl}/offres`)
+    await anonymous.waitForURL(`${appUrl}/login`)
+  }
+  finally { await anonymous.close() }
+
+  const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  try {
+    const calls = await mockAuth(page, { jobOffersError: true })
+    await page.goto(`${appUrl}/login`)
+    await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+    await page.waitForURL(`${appUrl}/`)
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Offres' }).click()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.getByRole('alert').waitFor()
+    assert.doesNotMatch(await page.getByRole('alert').innerText(), /private-database-detail/)
+    await page.getByRole('button', { name: 'Réessayer' }).click()
+    await page.getByRole('link', { name: 'Développeuse back-end Node.js' }).waitFor()
+    assert.equal(await page.getByRole('main').getByRole('listitem').count(), 2)
+    await assertNoOverflowOrSeriousViolation(page)
+
+    await page.getByRole('button', { name: 'Stage' }).click()
+    await page.waitForURL(`${appUrl}/offres?type=stage`)
+    await page.getByRole('link', { name: 'Stage DevOps de six mois' }).waitFor()
+    assert.equal(await page.getByRole('main').getByRole('listitem').count(), 1)
+    assert.ok(calls.jobOffers.some(query => query.includes('type=eq.stage')))
+
+    await page.getByRole('link', { name: 'Stage DevOps de six mois' }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { level: 1, name: 'Stage DevOps de six mois' }).waitFor()
+    const apply = page.getByRole('link', { name: 'Candidater par email à stages@example.invalid' })
+    assert.equal(await apply.getAttribute('href'), 'mailto:stages@example.invalid')
+    await assertNoOverflowOrSeriousViolation(page)
+
+    await page.goto(`${appUrl}/offres/6d7e8f90-1a2b-4c3d-8e9f-0a1b2c3d4e5f`)
+    await page.getByRole('heading', { name: 'Offre indisponible' }).waitFor()
+    assert.deepEqual(errors, [])
+  }
+  finally { await page.close() }
+}, { timeout: 60_000 })
 
 test('F-003 : un lien LinkedIn suffit à créer et afficher un profil importé', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 800 } })

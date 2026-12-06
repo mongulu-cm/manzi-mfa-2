@@ -1,0 +1,81 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType } from './job-offers'
+
+// F-009 — consultation du Job Board ; types et bornes partagés avec F-010 (job-offers.ts).
+
+/** Colonnes lues par le Job Board ; l'auteur et l'état ne sont pas exposés à l'interface. */
+export const JOB_BOARD_COLUMNS = 'id, type, title, company, location, description, apply_url, apply_email, created_at'
+
+export type JobOffer = Pick<JobOfferRecord, 'id' | 'type' | 'title' | 'company' | 'location' | 'description' | 'apply_url' | 'apply_email' | 'created_at'>
+
+export interface ApplyAction {
+  href: string
+  external: boolean
+  label: string
+}
+
+export function isJobOfferType(value: unknown): value is JobOfferType {
+  return JOB_OFFER_TYPES.some(type => type.value === value)
+}
+
+export function jobOfferTypeLabel(type: JobOfferType): string {
+  return JOB_OFFER_TYPES.find(entry => entry.value === type)!.label
+}
+
+/** Lit le filtre ?type= : toute valeur inconnue revient à « toutes les offres ». */
+export function parseTypeFilter(value: unknown): JobOfferType | null {
+  const first = Array.isArray(value) ? value[0] : value
+  return isJobOfferType(first) ? first : null
+}
+
+const EMAIL_PATTERN = /^[^\s@<>()[\]\\,;:"?&#/%]+@[^\s@<>()[\]\\,;:"?&#/%]+\.[^\s@<>()[\]\\,;:"?&#/%]+$/
+
+/** Action de candidature sûre : lien HTTPS sans identifiants, sinon email ; null si aucune donnée valide. */
+export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>): ApplyAction | null {
+  if (offer.apply_url) {
+    try {
+      const url = new URL(offer.apply_url)
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        return { href: url.href, external: true, label: url.hostname }
+      }
+    }
+    catch { /* URL invalide : on tente l'email. */ }
+  }
+  const email = offer.apply_email?.trim()
+  if (email && EMAIL_PATTERN.test(email)) return { href: `mailto:${email}`, external: false, label: email }
+  return null
+}
+
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export function formatPublishedAt(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : `Publiée le ${dateFormat.format(date)}`
+}
+
+export const jobBoardMessages = {
+  list: 'Les offres n’ont pas pu être chargées. Vérifiez votre connexion et réessayez.',
+  detail: 'Cette offre n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
+  notFound: 'Cette offre n’est plus disponible.',
+}
+
+/** Offres actives, les plus récentes d'abord ; la RLS de F-010 restreint aussi la lecture. */
+export async function loadJobOffers(client: SupabaseClient | null, type: JobOfferType | null): Promise<JobOffer[]> {
+  if (!client) throw new Error('job_offers_unavailable')
+  let query = client.from('job_offers').select(JOB_BOARD_COLUMNS).eq('status', 'active')
+  if (type) query = query.eq('type', type)
+  const { data, error } = await query.order('created_at', { ascending: false })
+  if (error) throw new Error('job_offers_unavailable')
+  return (data ?? []) as JobOffer[]
+}
+
+/** Une offre active, ou null si elle est introuvable, fermée ou retirée. */
+export async function loadJobOffer(client: SupabaseClient | null, id: string): Promise<JobOffer | null> {
+  if (!client) throw new Error('job_offer_unavailable')
+  // Un identifiant mal formé ne peut désigner aucune offre : inutile d'interroger la base.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
+  const { data, error } = await client.from('job_offers').select(JOB_BOARD_COLUMNS)
+    .eq('id', id).eq('status', 'active').maybeSingle()
+  if (error) throw new Error('job_offer_unavailable')
+  return (data as JobOffer | null) ?? null
+}
