@@ -47,6 +47,8 @@ export const JOB_OFFER_LIMITS = {
   company: [2, 120],
   location: [2, 120],
   description: [30, 5000],
+  applyUrl: [0, 500],
+  applyEmail: [0, 254],
 } as const satisfies Partial<Record<JobOfferField, readonly [number, number]>>
 
 export const jobOfferMessages = {
@@ -61,12 +63,17 @@ export const jobOfferMessages = {
 } as const
 
 // Mêmes expressions que les contraintes SQL.
-const APPLY_URL_RE = /^https:\/\/[^/@\s]+(\/\S*)?$/
+const APPLY_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?([/?#]\S*)?$/i
 const APPLY_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const TYPES: readonly string[] = JOB_OFFER_TYPES.map(type => type.value)
 
 const length = (value: string) => Array.from(value.trim()).length
 const within = (value: string, [min, max]: readonly [number, number]) => length(value) >= min && length(value) <= max
+
+/** Publicateur autorisé : mêmes conditions que private.can_publish_job_offers(). */
+export function canPublishJobOffers(profile: { is_onboarded: boolean, is_active?: boolean, can_publish_jobs?: boolean } | null | undefined): boolean {
+  return Boolean(profile?.is_onboarded && profile.is_active && profile.can_publish_jobs)
+}
 
 /** Erreurs par champ ; les valeurs saisies ne sont jamais reprises dans les messages. */
 export function validateJobOffer(input: JobOfferInput): JobOfferErrors {
@@ -77,9 +84,10 @@ export function validateJobOffer(input: JobOfferInput): JobOfferErrors {
   }
   const url = input.applyUrl.trim()
   const email = input.applyEmail.trim()
-  if (url && (url.length > 500 || !APPLY_URL_RE.test(url))) errors.applyUrl = jobOfferMessages.applyUrl
-  if (email && (email.length > 254 || !APPLY_EMAIL_RE.test(email))) errors.applyEmail = jobOfferMessages.applyEmail
-  if (!url && !email) errors.applyUrl = jobOfferMessages.applyChannel
+  if (url && (!within(url, JOB_OFFER_LIMITS.applyUrl) || !APPLY_URL_RE.test(url) || !URL.canParse(url))) errors.applyUrl = jobOfferMessages.applyUrl
+  if (email && (!within(email, JOB_OFFER_LIMITS.applyEmail) || !APPLY_EMAIL_RE.test(email))) errors.applyEmail = jobOfferMessages.applyEmail
+  // Règle croisée portée par le dernier champ : quitter le lien vide ne déclenche pas d'erreur.
+  if (!url && !email) errors.applyEmail = jobOfferMessages.applyChannel
   return errors
 }
 

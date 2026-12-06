@@ -2,7 +2,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 SET search_path = public, extensions;
-SELECT plan(27);
+SELECT plan(29);
 
 -- Publicateur autorisé, membre non autorisé, publicateur au profil incomplet et publicateur désactivé.
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -50,6 +50,10 @@ SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location
   VALUES ('emploi', 'Titre court', 'Mongulu', 'Douala', 'Trop court', 'https://example.com')$$, '23514', NULL, 'Description trop courte refusée');
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
   VALUES ('emploi', 'Lien non sécurisé', 'Mongulu', 'Douala', 'Seules les adresses https sont acceptées ici.', 'http://example.com')$$, '23514', NULL, 'Lien non https refusé');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'Lien sans hôte', 'Mongulu', 'Douala', 'Un lien doit désigner un hôte réel pour être utilisable.', 'https://?')$$, '23514', NULL, 'Lien sans hôte refusé');
+SELECT lives_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'Lien avec requête', 'Mongulu', 'Douala', 'Un lien avec chemin et paramètres reste accepté.', 'https://jobs.example.com/offre?id=42#postuler')$$, 'Lien avec chemin et paramètres accepté');
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_email)
   VALUES ('emploi', 'Email invalide', 'Mongulu', 'Douala', 'L’adresse email doit avoir un format valide.', 'pas-un-email')$$, '23514', NULL, 'Email invalide refusé');
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url, author_id)
@@ -58,7 +62,7 @@ SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id =
 
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre hors liste blanche ne publie pas');
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Un membre lit les offres actives');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 3, 'Un membre lit les offres actives');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000003', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil incomplet ne publie pas');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000004', true);
@@ -66,13 +70,16 @@ SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NUL
 RESET ROLE;
 
 -- Une offre fermée disparaît du Job Board mais reste visible par son auteur.
+ALTER TABLE public.job_offers DISABLE TRIGGER tr_job_offers_set_updated_at;
+UPDATE public.job_offers SET updated_at = '2000-01-01T00:00:00Z' WHERE title = 'Stage data';
+ALTER TABLE public.job_offers ENABLE TRIGGER tr_job_offers_set_updated_at;
 UPDATE public.job_offers SET status = 'closed' WHERE title = 'Stage data';
-SELECT isnt((SELECT updated_at FROM public.job_offers WHERE title = 'Stage data'), NULL, 'La date de mise à jour est tenue');
+SELECT ok((SELECT updated_at > '2000-01-01T00:00:00Z' FROM public.job_offers WHERE title = 'Stage data'), 'La date de mise à jour est renouvelée par le trigger');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 1, 'Une offre fermée n’est plus lue par les autres');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Une offre fermée n’est plus lue par les autres');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'L’auteur retrouve ses offres fermées');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 3, 'L’auteur retrouve ses offres fermées');
 RESET ROLE;
 
 SET LOCAL ROLE anon;

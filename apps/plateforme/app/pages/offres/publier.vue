@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as Sentry from '@sentry/nuxt'
-import { emptyJobOffer, jobOfferPublishMessages, publishJobOffer, type JobOfferInput, type JobOfferRecord } from '../../utils/job-offers'
+import { canPublishJobOffers, emptyJobOffer, jobOfferPublishMessages, publishJobOffer, type JobOfferInput, type JobOfferRecord } from '../../utils/job-offers'
 
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'Publier une offre — Manzi-mfa' })
@@ -12,7 +12,10 @@ const publishing = ref(false)
 const error = ref('')
 const published = ref<JobOfferRecord | null>(null)
 // La base reste seule juge ; ce drapeau évite seulement d'afficher un formulaire voué à l'échec.
-const allowed = computed(() => Boolean(auth.state.profile?.can_publish_jobs))
+const allowed = computed(() => canPublishJobOffers(auth.state.profile))
+const loadingProfile = computed(() => auth.state.profileLoading || (!auth.state.profile && !auth.state.profileError))
+
+const { retrySession } = useSessionGuard()
 
 async function submit() {
   if (publishing.value) return
@@ -53,8 +56,20 @@ function publishAnother() {
         Partagez un emploi, un stage ou une alternance avec la communauté Mongulu. L’offre est visible dès sa publication.
       </p>
     </header>
+    <template v-if="auth.state.sessionError">
+      <UAlert
+        role="alert"
+        color="error"
+        variant="soft"
+        :title="auth.state.sessionError"
+      />
+      <UButton
+        label="Réessayer"
+        @click="retrySession"
+      />
+    </template>
     <p
-      v-if="auth.state.profileLoading || (!auth.state.profile && !auth.state.profileError)"
+      v-else-if="loadingProfile"
       role="status"
     >
       Chargement de votre profil…

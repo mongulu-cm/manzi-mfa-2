@@ -290,6 +290,8 @@ La page `/offres/publier` de la plateforme permet aux membres et partenaires aut
 
 **Politique retenue.** Liste blanche, publication directe : une offre valide est active dès sa soumission, sans validation préalable. Est autorisé un profil complet (`is_onboarded`), actif (`is_active`) et inscrit sur la liste blanche (`profiles.can_publish_jobs`). La politique RLS `job_offers_insert_authorized` applique cette règle en base ; l’interface ne fait que la refléter.
 
+**Déploiement.** Appliquer la migration `supabase/migrations/*_job_offers.sql` avant de déployer `apps/plateforme` (la plateforme lit `profiles.is_active` et `profiles.can_publish_jobs`), puis inscrire les premiers publicateurs comme ci-dessous. Avant d’ouvrir la publication, vérifier que `PRIVACY.md` couvre l’adresse e-mail de candidature qu’un recruteur peut publier.
+
 **Autoriser ou retirer un publicateur.** Le client ne peut pas modifier `can_publish_jobs`. Depuis le SQL Editor Supabase (rôle `postgres`), sur le projet visé :
 
 ```sql

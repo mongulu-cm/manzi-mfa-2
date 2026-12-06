@@ -23,7 +23,7 @@ CREATE TABLE public.job_offers (
   company text NOT NULL CHECK (private.valid_job_text(company, 2, 120)),
   location text NOT NULL CHECK (private.valid_job_text(location, 2, 120)),
   description text NOT NULL CHECK (private.valid_job_text(description, 30, 5000)),
-  apply_url text CHECK (apply_url IS NULL OR (char_length(apply_url) <= 500 AND apply_url ~ '^https://[^/@[:space:]]+(/[^[:space:]]*)?$')),
+  apply_url text CHECK (apply_url IS NULL OR (char_length(apply_url) <= 500 AND apply_url ~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$')),
   apply_email text CHECK (apply_email IS NULL OR (char_length(apply_email) <= 254 AND apply_email ~* '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$')),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed', 'withdrawn')),
   created_at timestamptz NOT NULL DEFAULT now(),
