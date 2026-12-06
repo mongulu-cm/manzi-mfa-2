@@ -51,12 +51,16 @@ export const JOB_OFFER_LIMITS = {
   applyEmail: [0, 254],
 } as const satisfies Partial<Record<JobOfferField, readonly [number, number]>>
 
+const bounds = ([min, max]: readonly [number, number]) =>
+  `${min.toLocaleString('fr-FR')} à ${max.toLocaleString('fr-FR')} caractères`
+
 export const jobOfferMessages = {
   type: 'Choisissez le type d’offre.',
-  title: 'Indiquez l’intitulé du poste (3 à 120 caractères).',
-  company: 'Indiquez l’entreprise (2 à 120 caractères).',
-  location: 'Indiquez le lieu (2 à 120 caractères).',
-  description: 'Décrivez l’offre (30 à 5 000 caractères).',
+  title: `Indiquez l’intitulé du poste (${bounds(JOB_OFFER_LIMITS.title)}).`,
+  company: `Indiquez l’entreprise (${bounds(JOB_OFFER_LIMITS.company)}).`,
+  location: `Indiquez le lieu (${bounds(JOB_OFFER_LIMITS.location)}).`,
+  description: `Décrivez l’offre (${bounds(JOB_OFFER_LIMITS.description)}).`,
+  controlCharacters: 'Retirez les caractères invisibles copiés avec le texte.',
   applyUrl: 'Saisissez un lien commençant par https://',
   applyEmail: 'Saisissez une adresse e-mail valide.',
   applyChannel: 'Indiquez un lien ou une adresse e-mail de candidature.',
@@ -67,6 +71,9 @@ const APPLY_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?([/?#]\S*)?
 const APPLY_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const TYPES: readonly string[] = JOB_OFFER_TYPES.map(type => type.value)
 
+// Caractères de contrôle refusés en base, hormis tabulation et retours à la ligne.
+// eslint-disable-next-line no-control-regex
+const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
 const length = (value: string) => Array.from(value.trim()).length
 const within = (value: string, [min, max]: readonly [number, number]) => length(value) >= min && length(value) <= max
 
@@ -81,6 +88,7 @@ export function validateJobOffer(input: JobOfferInput): JobOfferErrors {
   if (input.type === null || !TYPES.includes(input.type)) errors.type = jobOfferMessages.type
   for (const field of ['title', 'company', 'location', 'description'] as const) {
     if (!within(input[field], JOB_OFFER_LIMITS[field])) errors[field] = jobOfferMessages[field]
+    else if (CONTROL_RE.test(input[field])) errors[field] = jobOfferMessages.controlCharacters
   }
   const url = input.applyUrl.trim()
   const email = input.applyEmail.trim()
@@ -108,12 +116,21 @@ function publishErrorCode(error: { code?: string }): JobOfferPublishErrorCode {
 
 export type JobOfferPublishResult = { ok: true, offer: JobOfferRecord } | { ok: false, code: JobOfferPublishErrorCode }
 
-/** Publication sans exception ; l'auteur et l'état sont fixés par la base. */
-export async function publishJobOffer(client: SupabaseClient | null, input: JobOfferInput): Promise<JobOfferPublishResult> {
+async function findOwnOffer(client: SupabaseClient, id: string): Promise<JobOfferPublishResult> {
+  const { data, error } = await client.from('job_offers').select().eq('id', id).maybeSingle()
+  return !error && data ? { ok: true, offer: data as JobOfferRecord } : { ok: false, code: 'unavailable' }
+}
+
+/**
+ * Publication sans exception ; l'auteur et l'état sont fixés par la base.
+ * L'identifiant vient du client : réessayer après une réponse perdue ne crée pas de doublon.
+ */
+export async function publishJobOffer(client: SupabaseClient | null, input: JobOfferInput, id: string): Promise<JobOfferPublishResult> {
   if (Object.keys(validateJobOffer(input)).length > 0) return { ok: false, code: 'invalid' }
   if (!client) return { ok: false, code: 'unavailable' }
   try {
     const { data, error } = await client.from('job_offers').insert({
+      id,
       type: input.type,
       title: input.title.trim(),
       company: input.company.trim(),
@@ -122,6 +139,8 @@ export async function publishJobOffer(client: SupabaseClient | null, input: JobO
       apply_url: input.applyUrl.trim() || null,
       apply_email: input.applyEmail.trim() || null,
     }).select().single()
+    // 23505 : l'offre de cet identifiant existe déjà, publiée par une tentative précédente.
+    if (error?.code === '23505') return await findOwnOffer(client, id)
     if (error) return { ok: false, code: publishErrorCode(error) }
     if (!data) return { ok: false, code: 'unavailable' }
     return { ok: true, offer: data as JobOfferRecord }

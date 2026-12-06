@@ -53,7 +53,7 @@ CREATE OR REPLACE FUNCTION private.valid_job_text (
   IMMUTABLE
   SET search_path TO ''
 RETURN ((VALUE IS NOT NULL) AND (VALUE = btrim(VALUE, ' 	
-'::text)) AND ((char_length(VALUE) >= min_length) AND (char_length(VALUE) <= max_length)));
+'::text)) AND ((char_length(VALUE) >= min_length) AND (char_length(VALUE) <= max_length)) AND (VALUE !~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]'::text));
 
 CREATE INDEX idx_job_offers_active ON public.job_offers USING btree (created_at DESC)
   WHERE (status = 'active'::text);
@@ -105,6 +105,10 @@ GRANT INSERT ("company") ON TABLE "public"."job_offers" TO "authenticated";
 REVOKE ALL ("description") ON TABLE "public"."job_offers" FROM "authenticated";
 
 GRANT INSERT ("description") ON TABLE "public"."job_offers" TO "authenticated";
+
+REVOKE ALL ("id") ON TABLE "public"."job_offers" FROM "authenticated";
+
+GRANT INSERT ("id") ON TABLE "public"."job_offers" TO "authenticated";
 
 REVOKE ALL ("location") ON TABLE "public"."job_offers" FROM "authenticated";
 

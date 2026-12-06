@@ -2,7 +2,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 SET search_path = public, extensions;
-SELECT plan(29);
+SELECT plan(32);
 
 -- Publicateur autorisé, membre non autorisé, publicateur au profil incomplet et publicateur désactivé.
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -51,6 +51,12 @@ SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
   VALUES ('emploi', 'Lien non sécurisé', 'Mongulu', 'Douala', 'Seules les adresses https sont acceptées ici.', 'http://example.com')$$, '23514', NULL, 'Lien non https refusé');
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', E'Titre\x07', 'Mongulu', 'Douala', 'Un caractère de contrôle invisible est refusé.', 'https://example.com')$$, '23514', NULL, 'Caractère de contrôle refusé');
+SELECT throws_ok($$INSERT INTO public.job_offers (id, type, title, company, location, description, apply_url)
+  SELECT id, type, title, company, location, description, apply_url FROM public.job_offers WHERE title = 'Développeur·se Vue.js'$$, '23505', NULL, 'Une nouvelle tentative avec le même identifiant ne crée pas de doublon');
+SELECT lives_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'vendeur v', 'Mongulu', 'Douala', E'Description avec retours à la ligne.\n\n\tProfil : autonome.', 'https://example.com')$$, 'Lettre v en bord et retours à la ligne acceptés');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
   VALUES ('emploi', 'Lien sans hôte', 'Mongulu', 'Douala', 'Un lien doit désigner un hôte réel pour être utilisable.', 'https://?')$$, '23514', NULL, 'Lien sans hôte refusé');
 SELECT lives_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
   VALUES ('emploi', 'Lien avec requête', 'Mongulu', 'Douala', 'Un lien avec chemin et paramètres reste accepté.', 'https://jobs.example.com/offre?id=42#postuler')$$, 'Lien avec chemin et paramètres accepté');
@@ -62,7 +68,7 @@ SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id =
 
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre hors liste blanche ne publie pas');
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 3, 'Un membre lit les offres actives');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'Un membre lit les offres actives');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000003', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil incomplet ne publie pas');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000004', true);
@@ -77,9 +83,9 @@ UPDATE public.job_offers SET status = 'closed' WHERE title = 'Stage data';
 SELECT ok((SELECT updated_at > '2000-01-01T00:00:00Z' FROM public.job_offers WHERE title = 'Stage data'), 'La date de mise à jour est renouvelée par le trigger');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Une offre fermée n’est plus lue par les autres');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 3, 'Une offre fermée n’est plus lue par les autres');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 3, 'L’auteur retrouve ses offres fermées');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'L’auteur retrouve ses offres fermées');
 RESET ROLE;
 
 SET LOCAL ROLE anon;

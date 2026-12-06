@@ -97,7 +97,6 @@ function focusFirstError(event: FormErrorEvent) {
           v-model="model.description"
           :rows="8"
           autoresize
-          :maxlength="JOB_OFFER_LIMITS.description[1]"
           class="w-full"
         />
       </UFormField>

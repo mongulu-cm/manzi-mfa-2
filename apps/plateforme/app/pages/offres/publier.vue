@@ -11,6 +11,8 @@ const offer = ref<JobOfferInput>(emptyJobOffer())
 const publishing = ref(false)
 const error = ref('')
 const published = ref<JobOfferRecord | null>(null)
+// Même identifiant pour toutes les tentatives d'une offre : un nouvel essai ne la duplique pas.
+let attemptId = crypto.randomUUID()
 // La base reste seule juge ; ce drapeau évite seulement d'afficher un formulaire voué à l'échec.
 const allowed = computed(() => canPublishJobOffers(auth.state.profile))
 const loadingProfile = computed(() => auth.state.profileLoading || (!auth.state.profile && !auth.state.profileError))
@@ -21,11 +23,12 @@ async function submit() {
   if (publishing.value) return
   publishing.value = true
   error.value = ''
-  const result = await publishJobOffer($supabase ?? null, offer.value)
+  const result = await publishJobOffer($supabase ?? null, offer.value, attemptId)
   publishing.value = false
   if (result.ok) {
     published.value = result.offer
     offer.value = emptyJobOffer()
+    attemptId = crypto.randomUUID()
     await nextTick()
     document.getElementById('job-offer-published')?.focus()
     return
@@ -35,8 +38,10 @@ async function submit() {
   error.value = jobOfferPublishMessages[result.code]
 }
 
-function publishAnother() {
+async function publishAnother() {
   published.value = null
+  await nextTick()
+  document.getElementById('publish-title')?.focus()
 }
 </script>
 
@@ -48,6 +53,7 @@ function publishAnother() {
     <header class="space-y-2">
       <h1
         id="publish-title"
+        tabindex="-1"
         class="m-0"
       >
         Publier une offre

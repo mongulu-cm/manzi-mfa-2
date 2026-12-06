@@ -2,7 +2,8 @@
 -- Politique retenue : seuls les profils inscrits sur liste blanche (profiles.can_publish_jobs,
 -- activé par un administrateur en base) publient ; une offre valide est active dès sa soumission.
 
--- Le texte libre ne doit contenir ni caractère de contrôle ni espaces de bord, et respecter ses bornes.
+-- Le texte libre ne doit contenir ni caractère de contrôle (hormis tabulation et retours à la ligne)
+-- ni espaces de bord, et respecter ses bornes.
 CREATE FUNCTION private.valid_job_text(value text, min_length integer, max_length integer)
 RETURNS boolean
 LANGUAGE sql
@@ -10,7 +11,8 @@ IMMUTABLE
 SET search_path = ''
 RETURN value IS NOT NULL
   AND value = btrim(value, E' \t\n\r\v\f')
-  AND char_length(value) BETWEEN min_length AND max_length;
+  AND char_length(value) BETWEEN min_length AND max_length
+  AND value !~ E'[\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]';
 REVOKE ALL ON FUNCTION private.valid_job_text(text, integer, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.valid_job_text(text, integer, integer) TO authenticated, service_role;
 
@@ -39,7 +41,8 @@ ALTER TABLE public.job_offers ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.job_offers FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.job_offers TO authenticated;
 -- Ni author_id, ni status, ni les dates : la base les fixe à la publication.
-GRANT INSERT (type, title, company, location, description, apply_url, apply_email) ON TABLE public.job_offers TO authenticated;
+-- L'identifiant peut venir du client pour rendre une nouvelle tentative idempotente.
+GRANT INSERT (id, type, title, company, location, description, apply_url, apply_email) ON TABLE public.job_offers TO authenticated;
 GRANT ALL ON TABLE public.job_offers TO service_role;
 
 -- Publicateur autorisé : profil complet, actif et inscrit sur la liste blanche.
