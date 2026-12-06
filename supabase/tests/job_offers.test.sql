@@ -1,0 +1,85 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
+SET search_path = public, extensions;
+SELECT plan(27);
+
+-- Publicateur autorisé, membre non autorisé, publicateur au profil incomplet et publicateur désactivé.
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  ('e0000000-0000-0000-0000-000000000001', 'publisher@example.invalid', '{"name":"Awa Publicatrice"}'),
+  ('e0000000-0000-0000-0000-000000000002', 'member@example.invalid', '{"name":"Membre"}'),
+  ('e0000000-0000-0000-0000-000000000003', 'pending@example.invalid', '{"name":"Incomplet"}'),
+  ('e0000000-0000-0000-0000-000000000004', 'inactive@example.invalid', '{"name":"Inactif"}');
+UPDATE public.profiles SET role = 'mentor', headline = 'Recruteuse', company_or_school = 'Mongulu',
+  years_of_experience = 10, is_onboarded = true
+  WHERE id IN ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000004');
+UPDATE public.profiles SET can_publish_jobs = true
+  WHERE id IN ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000003', 'e0000000-0000-0000-0000-000000000004');
+UPDATE public.profiles SET is_active = false WHERE id = 'e0000000-0000-0000-0000-000000000004';
+
+CREATE TEMP TABLE offer_sql (name text PRIMARY KEY, body text) ON COMMIT DROP;
+GRANT SELECT ON offer_sql TO authenticated;
+INSERT INTO offer_sql VALUES ('valid', $$
+  INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('alternance', 'Développeur·se Vue.js', 'Mongulu', 'Douala ou à distance',
+    'Rejoindre une équipe produit pour construire la plateforme de mentorat.', 'https://example.com/jobs/1')
+$$);
+
+SELECT ok(NOT has_column_privilege('authenticated', 'public.profiles', 'can_publish_jobs', 'UPDATE'), 'La liste blanche n’est pas modifiable par le client');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'author_id', 'INSERT'), 'L’auteur n’est pas choisi par le client');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'status', 'INSERT'), 'L’état n’est pas choisi par le client');
+SELECT ok(NOT has_table_privilege('authenticated', 'public.job_offers', 'UPDATE'), 'Aucune modification cliente avant F-011');
+SELECT ok(NOT has_table_privilege('authenticated', 'public.job_offers', 'DELETE'), 'Aucune suppression cliente');
+SELECT ok(NOT has_table_privilege('anon', 'public.job_offers', 'SELECT'), 'Aucune lecture anonyme');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
+SELECT lives_ok((SELECT body FROM offer_sql WHERE name = 'valid'), 'Un publicateur autorisé publie une offre valide');
+SELECT is((SELECT author_id FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'e0000000-0000-0000-0000-000000000001'::uuid, 'L’offre est rattachée à son auteur');
+SELECT is((SELECT status FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'active', 'L’offre est active dès sa publication');
+SELECT lives_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_email)
+  VALUES ('stage', 'Stage data', 'Mongulu', 'Yaoundé', 'Stage de six mois en analyse de données produit.', 'jobs@example.com')$$, 'Une candidature par email suffit');
+
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description)
+  VALUES ('emploi', 'Sans canal', 'Mongulu', 'Douala', 'Une offre sans aucun moyen de candidater est refusée.')$$, '23514', NULL, 'Un moyen de candidature est obligatoire');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('cdi', 'Type inconnu', 'Mongulu', 'Douala', 'Le type doit être emploi, stage ou alternance.', 'https://example.com')$$, '23514', NULL, 'Type d’offre inconnu refusé');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', '  Titre  ', 'Mongulu', 'Douala', 'Les espaces de bord doivent être retirés avant envoi.', 'https://example.com')$$, '23514', NULL, 'Espaces de bord refusés');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'Titre court', 'Mongulu', 'Douala', 'Trop court', 'https://example.com')$$, '23514', NULL, 'Description trop courte refusée');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'Lien non sécurisé', 'Mongulu', 'Douala', 'Seules les adresses https sont acceptées ici.', 'http://example.com')$$, '23514', NULL, 'Lien non https refusé');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_email)
+  VALUES ('emploi', 'Email invalide', 'Mongulu', 'Douala', 'L’adresse email doit avoir un format valide.', 'pas-un-email')$$, '23514', NULL, 'Email invalide refusé');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url, author_id)
+  VALUES ('emploi', 'Usurpation', 'Mongulu', 'Douala', 'Publier au nom d’un autre membre est interdit.', 'https://example.com', 'e0000000-0000-0000-0000-000000000002')$$, '42501', NULL, 'Publication au nom d’un autre refusée');
+SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'Un membre ne s’ajoute pas à la liste blanche');
+
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
+SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre hors liste blanche ne publie pas');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Un membre lit les offres actives');
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000003', true);
+SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil incomplet ne publie pas');
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000004', true);
+SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil désactivé ne publie pas');
+RESET ROLE;
+
+-- Une offre fermée disparaît du Job Board mais reste visible par son auteur.
+UPDATE public.job_offers SET status = 'closed' WHERE title = 'Stage data';
+SELECT isnt((SELECT updated_at FROM public.job_offers WHERE title = 'Stage data'), NULL, 'La date de mise à jour est tenue');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 1, 'Une offre fermée n’est plus lue par les autres');
+SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'L’auteur retrouve ses offres fermées');
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+SELECT throws_ok($$SELECT * FROM public.job_offers$$, '42501', NULL, 'Lecture anonyme refusée');
+SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url)
+  VALUES ('emploi', 'Anonyme', 'Mongulu', 'Douala', 'Une publication anonyme est toujours refusée.', 'https://example.com')$$, '42501', NULL, 'Publication anonyme refusée');
+RESET ROLE;
+
+SELECT * FROM finish();
+ROLLBACK;
