@@ -19,6 +19,8 @@ const valid: JobOfferInput = {
   applyEmail: '',
 }
 
+const attempt = { id: 'o1', authorId: 'u1' }
+
 function clientReturning(result: { data?: unknown, error?: { code?: string } | null } | Error) {
   const single = vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve({ data: null, error: null, ...result })))
   const insert = vi.fn(() => ({ select: () => ({ single }) }))
@@ -97,7 +99,7 @@ describe('publishJobOffer', () => {
   it('envoie des valeurs nettoyées sans auteur ni état', async () => {
     const offer = { id: 'o1', title: valid.title, status: 'active' }
     const { client, from, insert } = clientReturning({ data: offer })
-    const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' }, 'o1')
+    const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' }, attempt)
     expect(result).toEqual({ ok: true, offer })
     expect(from).toHaveBeenCalledWith('job_offers')
     expect(insert).toHaveBeenCalledWith({
@@ -114,7 +116,7 @@ describe('publishJobOffer', () => {
 
   it('n’envoie rien quand l’offre est invalide', async () => {
     const { client, from } = clientReturning({ data: {} })
-    expect(await publishJobOffer(client, { ...valid, title: '' }, 'o1')).toEqual({ ok: false, code: 'invalid' })
+    expect(await publishJobOffer(client, { ...valid, title: '' }, attempt)).toEqual({ ok: false, code: 'invalid' })
     expect(from).not.toHaveBeenCalled()
   })
 
@@ -127,21 +129,22 @@ describe('publishJobOffer', () => {
     [new Error('network'), 'unavailable'],
   ] as const)('traduit l’échec %j en %s', async (response, code) => {
     const { client } = clientReturning(response as never)
-    expect(await publishJobOffer(client, valid, 'o1')).toEqual({ ok: false, code })
+    expect(await publishJobOffer(client, valid, attempt)).toEqual({ ok: false, code })
   })
 
   it('retrouve l’offre déjà publiée quand une nouvelle tentative réutilise son identifiant', async () => {
     const offer = { id: 'o1', title: valid.title, status: 'active' }
     const maybeSingle = vi.fn(() => Promise.resolve({ data: offer, error: null }))
-    const eq = vi.fn(() => ({ maybeSingle }))
+    const eqAuthor = vi.fn(() => ({ maybeSingle }))
+    const eq = vi.fn(() => ({ eq: eqAuthor }))
     const single = vi.fn(() => Promise.resolve({ data: null, error: { code: '23505' } }))
     const from = vi.fn(() => ({ insert: () => ({ select: () => ({ single }) }), select: () => ({ eq }) }))
     const client = { from } as unknown as SupabaseClient
-    expect(await publishJobOffer(client, valid, 'o1')).toEqual({ ok: true, offer })
+    expect(await publishJobOffer(client, valid, attempt)).toEqual({ ok: true, offer })
     expect(eq).toHaveBeenCalledWith('id', 'o1')
   })
 
   it('signale une plateforme sans client Supabase', async () => {
-    expect(await publishJobOffer(null, valid, 'o1')).toEqual({ ok: false, code: 'unavailable' })
+    expect(await publishJobOffer(null, valid, attempt)).toEqual({ ok: false, code: 'unavailable' })
   })
 })

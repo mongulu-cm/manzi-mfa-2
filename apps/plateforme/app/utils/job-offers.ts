@@ -116,8 +116,15 @@ function publishErrorCode(error: { code?: string }): JobOfferPublishErrorCode {
 
 export type JobOfferPublishResult = { ok: true, offer: JobOfferRecord } | { ok: false, code: JobOfferPublishErrorCode }
 
-async function findOwnOffer(client: SupabaseClient, id: string): Promise<JobOfferPublishResult> {
-  const { data, error } = await client.from('job_offers').select().eq('id', id).maybeSingle()
+export interface JobOfferAttempt {
+  /** Identifiant généré par le client, réutilisé à chaque tentative de la même offre. */
+  id: string
+  /** Utilisateur connecté : seule une offre de cet auteur vaut tentative réussie. */
+  authorId: string
+}
+
+async function findOwnOffer(client: SupabaseClient, { id, authorId }: JobOfferAttempt): Promise<JobOfferPublishResult> {
+  const { data, error } = await client.from('job_offers').select().eq('id', id).eq('author_id', authorId).maybeSingle()
   return !error && data ? { ok: true, offer: data as JobOfferRecord } : { ok: false, code: 'unavailable' }
 }
 
@@ -125,12 +132,12 @@ async function findOwnOffer(client: SupabaseClient, id: string): Promise<JobOffe
  * Publication sans exception ; l'auteur et l'état sont fixés par la base.
  * L'identifiant vient du client : réessayer après une réponse perdue ne crée pas de doublon.
  */
-export async function publishJobOffer(client: SupabaseClient | null, input: JobOfferInput, id: string): Promise<JobOfferPublishResult> {
+export async function publishJobOffer(client: SupabaseClient | null, input: JobOfferInput, attempt: JobOfferAttempt): Promise<JobOfferPublishResult> {
   if (Object.keys(validateJobOffer(input)).length > 0) return { ok: false, code: 'invalid' }
   if (!client) return { ok: false, code: 'unavailable' }
   try {
     const { data, error } = await client.from('job_offers').insert({
-      id,
+      id: attempt.id,
       type: input.type,
       title: input.title.trim(),
       company: input.company.trim(),
@@ -140,7 +147,7 @@ export async function publishJobOffer(client: SupabaseClient | null, input: JobO
       apply_email: input.applyEmail.trim() || null,
     }).select().single()
     // 23505 : l'offre de cet identifiant existe déjà, publiée par une tentative précédente.
-    if (error?.code === '23505') return await findOwnOffer(client, id)
+    if (error?.code === '23505') return await findOwnOffer(client, attempt)
     if (error) return { ok: false, code: publishErrorCode(error) }
     if (!data) return { ok: false, code: 'unavailable' }
     return { ok: true, offer: data as JobOfferRecord }

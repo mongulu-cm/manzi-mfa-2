@@ -23,7 +23,7 @@ async function submit() {
   if (publishing.value) return
   publishing.value = true
   error.value = ''
-  const result = await publishJobOffer($supabase ?? null, offer.value, attemptId)
+  const result = await publishJobOffer($supabase ?? null, offer.value, { id: attemptId, authorId: auth.state.user?.id ?? '' })
   publishing.value = false
   if (result.ok) {
     published.value = result.offer
