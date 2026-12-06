@@ -66,6 +66,15 @@ describe('validateJobOffer', () => {
     expect(validateJobOffer({ ...valid, applyUrl: 'https://jobs.example.com:8443/offre?id=42#postuler' })).toEqual({})
   })
 
+  it('refuse les caractères de contrôle mais garde les retours à la ligne', () => {
+    expect(validateJobOffer({ ...valid, title: 'Dev\u0007 Vue' })).toEqual({ title: jobOfferMessages.controlCharacters })
+    expect(validateJobOffer({ ...valid, description: `${valid.description}\n\n\tProfil : autonome.` })).toEqual({})
+  })
+
+  it('construit les messages à partir des bornes', () => {
+    expect(jobOfferMessages.description).toBe('Décrivez l’offre (30 à 5\u202f000 caractères).')
+  })
+
   it('compte les caractères Unicode et ignore les espaces de bord', () => {
     expect(validateJobOffer({ ...valid, title: `  ${'👋'.repeat(120)}  ` })).toEqual({})
   })
@@ -88,10 +97,11 @@ describe('publishJobOffer', () => {
   it('envoie des valeurs nettoyées sans auteur ni état', async () => {
     const offer = { id: 'o1', title: valid.title, status: 'active' }
     const { client, from, insert } = clientReturning({ data: offer })
-    const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' })
+    const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' }, 'o1')
     expect(result).toEqual({ ok: true, offer })
     expect(from).toHaveBeenCalledWith('job_offers')
     expect(insert).toHaveBeenCalledWith({
+      id: 'o1',
       type: 'alternance',
       title: valid.title,
       company: valid.company,
@@ -104,7 +114,7 @@ describe('publishJobOffer', () => {
 
   it('n’envoie rien quand l’offre est invalide', async () => {
     const { client, from } = clientReturning({ data: {} })
-    expect(await publishJobOffer(client, { ...valid, title: '' })).toEqual({ ok: false, code: 'invalid' })
+    expect(await publishJobOffer(client, { ...valid, title: '' }, 'o1')).toEqual({ ok: false, code: 'invalid' })
     expect(from).not.toHaveBeenCalled()
   })
 
@@ -117,10 +127,21 @@ describe('publishJobOffer', () => {
     [new Error('network'), 'unavailable'],
   ] as const)('traduit l’échec %j en %s', async (response, code) => {
     const { client } = clientReturning(response as never)
-    expect(await publishJobOffer(client, valid)).toEqual({ ok: false, code })
+    expect(await publishJobOffer(client, valid, 'o1')).toEqual({ ok: false, code })
+  })
+
+  it('retrouve l’offre déjà publiée quand une nouvelle tentative réutilise son identifiant', async () => {
+    const offer = { id: 'o1', title: valid.title, status: 'active' }
+    const maybeSingle = vi.fn(() => Promise.resolve({ data: offer, error: null }))
+    const eq = vi.fn(() => ({ maybeSingle }))
+    const single = vi.fn(() => Promise.resolve({ data: null, error: { code: '23505' } }))
+    const from = vi.fn(() => ({ insert: () => ({ select: () => ({ single }) }), select: () => ({ eq }) }))
+    const client = { from } as unknown as SupabaseClient
+    expect(await publishJobOffer(client, valid, 'o1')).toEqual({ ok: true, offer })
+    expect(eq).toHaveBeenCalledWith('id', 'o1')
   })
 
   it('signale une plateforme sans client Supabase', async () => {
-    expect(await publishJobOffer(null, valid)).toEqual({ ok: false, code: 'unavailable' })
+    expect(await publishJobOffer(null, valid, 'o1')).toEqual({ ok: false, code: 'unavailable' })
   })
 })
