@@ -1,0 +1,100 @@
+# Spécification de conception — F-009 : Consulter le Job Board
+
+- **Feature ID** : `F-009`
+- **Issue** : [mongulu-cm/manzi-mfa-2#17](https://github.com/mongulu-cm/manzi-mfa-2/issues/17)
+- **Epic** : E-004 — Job Board et Ressources
+- **Vague** : 2
+- **Exigences sources** : `R-054`
+- **Éléments d’architecture** : `AR-005`, `AR-007`, `AR-008`
+- **Date** : 2026-12-06
+- **Statut** : Proposition (accès validé, plan à valider)
+
+---
+
+## 1. Contexte et objectif
+
+Un membre parcourt les offres communautaires (emploi, stage, alternance), identifie leur type et trouve les informations nécessaires pour candidater.
+
+### Décisions prises
+
+| Question | Décision | Raison |
+| --- | --- | --- |
+| Droit de lecture au lancement | **Membres connectés**, dans `apps/plateforme` (décision de Franck, 2026-12-06) | Question ouverte dans l’issue ; commencer fermé est réversible |
+| Source des données | Table `public.job_offers`, **créée par F-010** (#18) | F-009 ne fait que lire ; un seul propriétaire du schéma évite deux migrations concurrentes |
+| Statut « active » | `status = 'active'` (valeurs F-010 : `active`, `closed`, `withdrawn`, éventuellement `pending`) | Aligné avec le fil F-010 |
+
+### Critères d’acceptation et réponse apportée
+
+| Critère (issue #17) | Réponse de conception |
+| --- | --- |
+| Seules les offres actives par défaut | Requête filtrée `status = 'active'`, triée par `created_at` décroissant ; la RLS de F-010 limite déjà la lecture aux offres actives |
+| Type visible | Badge texte « Emploi », « Stage » ou « Alternance » sur chaque carte et dans le détail ; filtre par type |
+| Informations pour poursuivre | Détail : titre, entreprise, lieu, modalités, description, date de publication et action de candidature (lien externe ou email) |
+| États vide, chargement, erreur | Squelettes au chargement, message vide (global ou par filtre), `UAlert` d’erreur avec « Réessayer » |
+| Politique d’accès configurable | Policy SELECT `authenticated` séparée et nommée (F-010) ; ouverture publique = ajout d’une policy `anon` + middleware conditionné par une option de config (§ 5) |
+
+### Hors périmètre
+
+- Publication, modification, fermeture d’offres (F-010, F-011).
+- Recherche plein texte, favoris, candidature intégrée, alertes.
+- Page publique sur la vitrine (à réévaluer si l’accès devient public).
+
+---
+
+## 2. Données lues
+
+Colonnes attendues de `job_offers` (définitives selon F-010) : `id`, `type` (`emploi` | `stage` | `alternance`), `title`, `company`, `location`, infos de modalité (contrat, télétravail), `description`, `apply_url` ou `apply_email`, `status`, `created_at`, `updated_at`.
+
+- Types et libellés dans `apps/plateforme/app/utils/job-offers.ts` : `JobOfferType`, `jobOfferTypeLabel`, `applyAction(offer)` (lien `https:` ou `mailto:` ; aucune action si aucune donnée valide).
+- Composable `useJobOffers()` : `list(type?)` et `get(id)` via le client Supabase existant (`utils/supabase.ts`), états `loading` / `error` / données. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
+
+---
+
+## 3. Pages
+
+### 3.1 Liste `/offres`
+
+- `definePageMeta({ middleware: 'auth' })`, `useSeoMeta` (« Offres — Manzi-mfa »).
+- H1 « Offres de la communauté », filtre par type (`UTabs` ou groupe de boutons : Toutes, Emploi, Stage, Alternance), synchronisé avec `?type=`.
+- Grille de `JobOfferCard` (`components/jobs/`) : titre (lien vers le détail), entreprise, lieu, badge de type, date relative.
+- Lien « Offres » dans la navigation de la plateforme.
+
+### 3.2 Détail `/offres/[id]`
+
+- Toutes les informations de l’offre, bouton principal « Candidater » : lien externe (`target="_blank"`, `rel="noopener noreferrer"`, nom accessible signalant le site externe) ou `mailto:`.
+- Offre introuvable ou inactive : message « Cette offre n’est plus disponible » et retour à la liste (pas d’erreur technique exposée).
+
+### 3.3 États
+
+| État | Rendu |
+| --- | --- |
+| Chargement | `USkeleton` de cartes, `aria-busy` |
+| Vide | « Aucune offre active pour le moment » ; avec filtre : « Aucune offre de ce type » + réinitialiser |
+| Erreur | `UAlert` `role="alert"` + « Réessayer » ; erreur envoyée à Sentry sans donnée sensible |
+
+Conforme à `DESIGN.md`, fonctionnel dès 320 px, cibles ≥ 44 px, type jamais transmis par la seule couleur.
+
+---
+
+## 4. Tests
+
+| Niveau | Contenu |
+| --- | --- |
+| Unitaires | `jobOfferTypeLabel`, `applyAction` (URL https, mailto, données invalides), filtre et tri |
+| Stories + a11y | `JobOfferCard` (défaut, textes longs, chaque type), liste (chargement, vide, vide filtré, erreur), détail |
+| DB | Un utilisateur connecté ne lit pas d’offre `closed`/`withdrawn` ; `anon` ne lit rien (si le harnais `tests/db` le permet) |
+| E2E | Accès redirigé vers `/login` sans session ; parcours liste → détail si l’auth de test (F-022) est disponible |
+
+---
+
+## 5. Politique d’accès configurable
+
+Aujourd’hui : policy `authenticated` (F-010) + middleware `auth`. Pour ouvrir au public plus tard : ajouter une policy SELECT `anon` sur les offres actives (schéma déclaratif + migration) et rendre le middleware conditionnel via `runtimeConfig.public.jobBoardPublic` (défaut `false`). Aucun de ces changements n’est livré maintenant.
+
+---
+
+## 6. Décisions à confirmer
+
+1. Colonnes finales de `job_offers` (fil F-010).
+2. Libellé de navigation « Offres ».
+3. Mise en page sans maquette Stitch accessible : liste en cartes, détail sur une page.
