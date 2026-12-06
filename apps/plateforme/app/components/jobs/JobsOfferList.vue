@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { JOB_OFFER_TYPES, type JobOfferType } from '../../utils/job-offers'
+import type { JobOfferType } from '../../utils/job-offers'
 import { jobBoardMessages, jobOfferTypeLabel, type JobOffer } from '../../utils/job-board'
+import JobsLoadState from './JobsLoadState.vue'
 import JobsOfferCard from './JobsOfferCard.vue'
+import JobsTypeFilter from './JobsTypeFilter.vue'
 
 defineProps<{
   offers: readonly JobOffer[]
@@ -9,11 +11,7 @@ defineProps<{
   type: JobOfferType | null
 }>()
 const emit = defineEmits<{ 'update:type': [JobOfferType | null], 'retry': [] }>()
-
-const filters: { value: JobOfferType | null, label: string }[] = [
-  { value: null, label: 'Toutes' },
-  ...JOB_OFFER_TYPES.map(({ value, label }) => ({ value, label })),
-]
+const skeletons = Array.from({ length: 3 }, () => 'h-44 rounded-2xl')
 </script>
 
 <template>
@@ -33,72 +31,27 @@ const filters: { value: JobOfferType | null, label: string }[] = [
       </p>
     </div>
 
-    <div
-      role="group"
-      aria-label="Filtrer par type d’offre"
-      class="flex flex-wrap gap-2"
-    >
-      <UButton
-        v-for="filter in filters"
-        :key="filter.label"
-        :label="filter.label"
-        :aria-pressed="type === filter.value"
-        :variant="type === filter.value ? 'solid' : 'outline'"
-        :icon="type === filter.value ? 'i-lucide-check' : undefined"
-        class="min-h-11"
-        @click="emit('update:type', filter.value)"
-      />
-    </div>
+    <JobsTypeFilter
+      :type="type"
+      @update:type="emit('update:type', $event)"
+    />
 
-    <div
-      v-if="status === 'loading'"
-      aria-busy="true"
-      class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      <span
-        role="status"
-        class="sr-only"
-      >Chargement des offres…</span>
-      <USkeleton
-        v-for="index in 3"
-        :key="index"
-        aria-hidden="true"
-        class="h-44 rounded-2xl"
-      />
-    </div>
-
-    <div
-      v-else-if="status === 'error'"
-      class="max-w-xl space-y-4"
-    >
-      <UAlert
-        role="alert"
-        color="error"
-        variant="soft"
-        :title="jobBoardMessages.list"
-      />
-      <UButton
-        label="Réessayer"
-        class="min-h-11"
-        @click="emit('retry')"
-      />
-    </div>
+    <JobsLoadState
+      v-if="status !== 'ready'"
+      :status="status"
+      loading-label="Chargement des offres…"
+      :error-message="jobBoardMessages.list"
+      :skeletons="skeletons"
+      loading-class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+      @retry="emit('retry')"
+    />
 
     <div
       v-else-if="offers.length === 0"
       class="max-w-xl space-y-4"
     >
-      <p
-        v-if="type"
-        class="m-0"
-      >
-        Aucune offre de type « {{ jobOfferTypeLabel(type) }} » pour le moment.
-      </p>
-      <p
-        v-else
-        class="m-0"
-      >
-        Aucune offre active pour le moment. Revenez bientôt.
+      <p class="m-0">
+        {{ type ? `Aucune offre de type « ${jobOfferTypeLabel(type)} » pour le moment.` : 'Aucune offre active pour le moment. Revenez bientôt.' }}
       </p>
       <UButton
         v-if="type"
