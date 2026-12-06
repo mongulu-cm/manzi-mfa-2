@@ -38,14 +38,8 @@ export const Indisponible: Story = {
   play: async ({ canvas }) => expect(canvas.getByRole('heading', { name: 'Offre indisponible' })).toBeVisible(),
 }
 export const Chargement: Story = { args: { offer: null, status: 'loading' } }
-export const Erreur: Story = {
-  args: { offer: null, status: 'error' },
-  play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getByRole('alert')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
-    await expect(args.onRetry).toHaveBeenCalled()
-  },
-}
+// Le nouvel essai est testé dans JobsLoadState.stories.ts.
+export const Erreur: Story = { args: { offer: null, status: 'error' }, play: async ({ canvas }) => expect(canvas.getByRole('alert')).toBeVisible() }
 export const Mobile: Story = {
   render: args => ({
     components: { JobsOfferDetail },

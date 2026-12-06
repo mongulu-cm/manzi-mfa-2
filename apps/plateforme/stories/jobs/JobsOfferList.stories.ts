@@ -42,14 +42,8 @@ export const VideFiltre: Story = {
     await expect(args['onUpdate:type']).toHaveBeenCalledWith(null)
   },
 }
-export const Erreur: Story = {
-  args: { status: 'error', offers: [] },
-  play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getByRole('alert')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
-    await expect(args.onRetry).toHaveBeenCalled()
-  },
-}
+// Le nouvel essai est testé dans JobsLoadState.stories.ts.
+export const Erreur: Story = { args: { status: 'error', offers: [] }, play: async ({ canvas }) => expect(canvas.getByRole('alert')).toBeVisible() }
 export const Mobile: Story = {
   render: args => ({
     components: { JobsOfferList },
