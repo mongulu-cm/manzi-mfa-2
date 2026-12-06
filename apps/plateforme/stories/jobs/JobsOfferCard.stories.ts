@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from '@storybook/vue3'
+import { expect } from 'storybook/test'
+import JobsOfferCard from '../../app/components/jobs/JobsOfferCard.vue'
+import { jobOffers } from './fixtures'
+
+const meta = {
+  title: 'Plateforme/Offres/Carte',
+  component: JobsOfferCard,
+  args: { offer: jobOffers[0]! },
+} satisfies Meta<typeof JobsOfferCard>
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Emploi: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Emploi')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Développeuse back-end Node.js' })).toHaveAttribute('href', `/offres/${jobOffers[0]!.id}`)
+    await expect(canvas.getByText('Publiée le 1 décembre 2026')).toBeVisible()
+  },
+}
+export const Stage: Story = { args: { offer: jobOffers[1]! }, play: async ({ canvas }) => expect(canvas.getByText('Stage')).toBeVisible() }
+export const Alternance: Story = { args: { offer: jobOffers[2]! }, play: async ({ canvas }) => expect(canvas.getByText('Alternance')).toBeVisible() }
+export const ContenuLong: Story = {
+  args: { offer: { ...jobOffers[0]!, title: 'Ingénieure logiciel senior spécialisée en architecture distribuée et en observabilité des plateformes', company: 'Une entreprise partenaire au nom particulièrement long du Collectif', location: 'Douala, Yaoundé ou télétravail depuis le Cameroun' } },
+}
+export const Mobile: Story = {
+  render: args => ({
+    components: { JobsOfferCard },
+    setup: () => ({ args }),
+    template: '<div style="max-width: 320px"><JobsOfferCard v-bind="args" /></div>',
+  }),
+}
