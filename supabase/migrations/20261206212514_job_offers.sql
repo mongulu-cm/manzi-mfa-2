@@ -15,7 +15,8 @@ CREATE TABLE "public"."job_offers" (
   CONSTRAINT "job_offers_apply_channel" CHECK ((num_nonnulls(apply_url, apply_email) >= 1)),
   CONSTRAINT "job_offers_apply_email_check"
     CHECK (((apply_email IS NULL) OR ((char_length(apply_email) <= 254) AND (apply_email ~* '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$'::text)))),
-  CONSTRAINT "job_offers_apply_url_check" CHECK (((apply_url IS NULL) OR ((char_length(apply_url) <= 500) AND (apply_url ~ '^https://[^/@[:space:]]+(/[^[:space:]]*)?$'::text)))),
+  CONSTRAINT "job_offers_apply_url_check"
+    CHECK (((apply_url IS NULL) OR ((char_length(apply_url) <= 500) AND (apply_url ~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'::text)))),
   CONSTRAINT "job_offers_pkey" PRIMARY KEY (id),
   CONSTRAINT "job_offers_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'closed'::text, 'withdrawn'::text]))),
   CONSTRAINT "job_offers_type_check" CHECK ((type = ANY (ARRAY['emploi'::text, 'stage'::text, 'alternance'::text]))),

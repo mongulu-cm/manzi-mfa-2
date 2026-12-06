@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canPublishJobOffers } from '../utils/job-offers'
 import { onboardingRedirect } from '../utils/profile-draft'
 
 definePageMeta({ middleware: 'auth' })
@@ -8,10 +9,7 @@ const skillLabels = computed(() => Object.fromEntries(techSkills.skills.value.ma
 useSeoMeta({ title: 'Votre espace — Manzi-mfa' })
 // Les libellés sont facultatifs : sans référentiel, les slugs restent lisibles.
 onMounted(() => void techSkills.load())
-watch(() => auth.state.user?.id, (id) => {
-  if (id) void auth.ensureProfile()
-  else if (!auth.state.sessionError) void navigateTo('/login', { replace: true })
-}, { immediate: true })
+const { retrySession: retry } = useSessionGuard()
 // Un profil chargé après « Réessayer » peut encore être incomplet (F-003).
 watch(() => auth.state.profile, (profile) => {
   const redirect = onboardingRedirect('/', profile)
@@ -19,10 +17,6 @@ watch(() => auth.state.profile, (profile) => {
 }, { immediate: true })
 async function logout() {
   if (await auth.logout()) await navigateTo('/login', { replace: true })
-}
-async function retry() {
-  await auth.retrySession()
-  if (!auth.state.user && !auth.state.sessionError) await navigateTo('/login', { replace: true })
 }
 </script>
 
@@ -61,7 +55,7 @@ async function retry() {
       :skill-labels="skillLabels"
     />
     <UButton
-      v-if="auth.state.profile?.is_onboarded && auth.state.profile.can_publish_jobs"
+      v-if="canPublishJobOffers(auth.state.profile)"
       to="/offres/publier"
       label="Publier une offre"
       icon="i-lucide-megaphone"

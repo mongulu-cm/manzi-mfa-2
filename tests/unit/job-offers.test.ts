@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
+  canPublishJobOffers,
   emptyJobOffer,
   jobOfferMessages,
   publishJobOffer,
@@ -39,7 +40,7 @@ describe('validateJobOffer', () => {
       company: jobOfferMessages.company,
       location: jobOfferMessages.location,
       description: jobOfferMessages.description,
-      applyUrl: jobOfferMessages.applyChannel,
+      applyEmail: jobOfferMessages.applyChannel,
     })
   })
 
@@ -53,13 +54,33 @@ describe('validateJobOffer', () => {
     ['description', 'a'.repeat(5001)],
     ['applyUrl', 'http://example.com'],
     ['applyUrl', 'https://user@example.com'],
+    ['applyUrl', 'https://?'],
+    ['applyUrl', 'https://localhost'],
+    ['applyUrl', `https://example.com/${'é'.repeat(490)}`],
     ['applyEmail', 'pas-un-email'],
   ] as const)('refuse %s = %j', (field, value) => {
     expect(Object.keys(validateJobOffer({ ...valid, [field]: value }))).toEqual([field])
   })
 
+  it('accepte un lien avec port, chemin, requête et ancre', () => {
+    expect(validateJobOffer({ ...valid, applyUrl: 'https://jobs.example.com:8443/offre?id=42#postuler' })).toEqual({})
+  })
+
   it('compte les caractères Unicode et ignore les espaces de bord', () => {
     expect(validateJobOffer({ ...valid, title: `  ${'👋'.repeat(120)}  ` })).toEqual({})
+  })
+})
+
+describe('canPublishJobOffers', () => {
+  it.each([
+    [{ is_onboarded: true, is_active: true, can_publish_jobs: true }, true],
+    [{ is_onboarded: true, is_active: false, can_publish_jobs: true }, false],
+    [{ is_onboarded: false, is_active: true, can_publish_jobs: true }, false],
+    [{ is_onboarded: true, is_active: true, can_publish_jobs: false }, false],
+    [{ is_onboarded: true }, false],
+    [null, false],
+  ] as const)('%j → %s', (profile, expected) => {
+    expect(canPublishJobOffers(profile)).toBe(expected)
   })
 })
 

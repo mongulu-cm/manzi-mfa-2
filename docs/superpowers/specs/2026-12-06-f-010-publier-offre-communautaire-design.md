@@ -49,6 +49,8 @@ Permettre aux membres Mongulu et entreprises partenaires autorisés de publier u
 - `private.can_publish_job_offers()` (SECURITY INVOKER) lit la ligne du profil courant, visible grâce à `profiles_read_own`.
 - `job_offers` : droits `INSERT` limités aux colonnes saisies ; lecture par deux politiques nommées et séparées (`job_offers_read_active`, `job_offers_read_own`) pour permettre plus tard une lecture anonyme si le Job Board devient public.
 - Aucun endpoint Nitro : l’insertion passe par le client Supabase de la SPA, sous RLS, comme `complete_profile` (F-003). Aucun secret n’est requis.
+- `job_offers.apply_email` peut contenir l’adresse e-mail personnelle d’un recruteur, visible des membres connectés : `PRIVACY.md` doit couvrir cette donnée avant l’ouverture de la publication.
+- Le lien de candidature doit désigner un hôte réel (`https://hôte.tld`, port, chemin, requête et ancre facultatifs) : même expression côté client et en base, complétée côté client par `URL.canParse`.
 
 ## 4. Tests
 

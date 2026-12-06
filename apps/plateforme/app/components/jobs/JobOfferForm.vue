@@ -123,7 +123,7 @@ function focusFirstError(event: FormErrorEvent) {
           inputmode="url"
           autocomplete="url"
           placeholder="https://"
-          maxlength="500"
+          :maxlength="JOB_OFFER_LIMITS.applyUrl[1]"
           class="w-full"
         />
       </UFormField>
@@ -138,7 +138,7 @@ function focusFirstError(event: FormErrorEvent) {
           type="email"
           inputmode="email"
           autocomplete="email"
-          maxlength="254"
+          :maxlength="JOB_OFFER_LIMITS.applyEmail[1]"
           class="w-full"
         />
       </UFormField>
