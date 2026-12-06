@@ -19,20 +19,25 @@ const loadingProfile = computed(() => auth.state.profileLoading || (!auth.state.
 
 const { retrySession } = useSessionGuard()
 
+function attempt() {
+  return { id: attemptId, authorId: auth.state.user?.id ?? '' }
+}
+
+async function showPublished(record: JobOfferRecord) {
+  published.value = record
+  offer.value = emptyJobOffer()
+  attemptId = crypto.randomUUID()
+  await nextTick()
+  document.getElementById('job-offer-published')?.focus()
+}
+
 async function submit() {
   if (publishing.value) return
   publishing.value = true
   error.value = ''
-  const result = await publishJobOffer($supabase ?? null, offer.value, { id: attemptId, authorId: auth.state.user?.id ?? '' })
+  const result = await publishJobOffer($supabase ?? null, offer.value, attempt())
   publishing.value = false
-  if (result.ok) {
-    published.value = result.offer
-    offer.value = emptyJobOffer()
-    attemptId = crypto.randomUUID()
-    await nextTick()
-    document.getElementById('job-offer-published')?.focus()
-    return
-  }
+  if (result.ok) return showPublished(result.offer)
   // Seul le code d'erreur est remonté : aucune valeur saisie.
   Sentry.captureMessage('job_offer_publish_failed', { level: 'warning', tags: { code: result.code } })
   error.value = jobOfferPublishMessages[result.code]
