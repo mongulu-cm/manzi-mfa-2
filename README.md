@@ -197,10 +197,8 @@ Dans Supabase Auth → **URL Configuration**, définir la Site URL sur `https://
 - `https://app.manzi-mfa-2.mongulu.cm/auth/callback`
 - `http://localhost:3001/auth/callback`
 - `https://*.app.manzi-mfa-2.mongulu.cm/auth/callback` (previews sur le domaine personnalisé).
-- `https://codex-linkedin-auth.app.manzi-mfa-2.mongulu.cm/auth/callback` (preview de la PR LinkedIn).
-- `https://codex-linkedin-auth-manzi-mfa-2-app.ntomzebiglas-dns.workers.dev/auth/callback` (alias Workers de la même preview).
 
-Le wildcard couvre un sous-domaine de preview, par exemple `codex-linkedin-auth` ou un identifiant de déploiement, avec le chemin exact `/auth/callback`. Les nouvelles previews sur ce domaine ne nécessitent donc pas d’ajout individuel. Conserver les URL exactes de production et de localhost. Les alias `workers.dev` ne sont pas couverts : autoriser leur callback exact si l’on souhaite les utiliser pour OAuth. La plateforme calcule la destination depuis son origine, ce qui conserve le retour sur la preview utilisée. [Wildcards et redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
+Ouvrir chaque preview sur `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm`. La plateforme calcule le callback depuis cette origine, et le wildcard autorise le chemin exact `/auth/callback` pour chaque sous-domaine de preview, y compris les déploiements individuels. Conserver les URL exactes de production et de localhost. [Wildcards et redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
 
 Dans LinkedIn Developers, ouvrir l'application puis **Auth → Authorized redirect URLs** et ajouter `https://gdcirvvqangyraxauggy.supabase.co/auth/v1/callback`. Cette URL Supabase est commune au local, à la production et aux previews ; leurs destinations respectives sont autorisées dans Supabase comme indiqué ci-dessus. Activer les permissions OIDC `openid profile email`. Les secrets du fournisseur restent dans Supabase. Configurer les deux variables publiques plateforme dans le build et le runtime Cloudflare ; une configuration absente désactive le bouton de connexion.
 
