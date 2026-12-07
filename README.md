@@ -197,9 +197,8 @@ Dans Supabase Auth → **URL Configuration**, définir la Site URL sur `https://
 - `https://app.manzi-mfa-2.mongulu.cm/auth/callback`
 - `http://localhost:3001/auth/callback`
 - `https://*.app.manzi-mfa-2.mongulu.cm/auth/callback` (previews sur le domaine personnalisé).
-- `https://*-manzi-mfa-2-app.mongulu.workers.dev/auth/callback` (aliases de preview du Worker plateforme).
 
-La plateforme calcule le callback depuis l’origine utilisée pour ouvrir la preview. Les deux wildcards autorisent le chemin exact `/auth/callback` sur les domaines de preview de la plateforme. Conserver les URL exactes de production et de localhost. [Wildcards et redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
+Ouvrir chaque preview sur `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm`. La plateforme calcule le callback depuis cette origine, et le wildcard autorise le chemin exact `/auth/callback` pour chaque sous-domaine de preview, y compris les déploiements individuels. Conserver les URL exactes de production et de localhost. [Wildcards et redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
 
 Dans LinkedIn Developers, ouvrir l'application puis **Auth → Authorized redirect URLs** et ajouter `https://gdcirvvqangyraxauggy.supabase.co/auth/v1/callback`. Cette URL Supabase est commune au local, à la production et aux previews ; leurs destinations respectives sont autorisées dans Supabase comme indiqué ci-dessus. Activer les permissions OIDC `openid profile email`. Les secrets du fournisseur restent dans Supabase. Configurer les deux variables publiques plateforme dans le build et le runtime Cloudflare ; une configuration absente désactive le bouton de connexion.
 

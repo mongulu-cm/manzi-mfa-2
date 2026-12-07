@@ -13,7 +13,7 @@
     "NUXT_NOTIFICATIONS_PROVIDER": "cloudflare"
   },
   "workers_dev": false,
-  "preview_urls": true,
+  "preview_urls": false,
   "previews": {
     "send_email": [{ "name": "EMAIL" }],
     "vars": {
