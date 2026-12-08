@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import { expect, fn } from 'storybook/test'
+import { expect, fn, waitFor } from 'storybook/test'
 import JobsDeleteOffer from '../../app/components/jobs/JobsDeleteOffer.vue'
 
 const meta = {
@@ -14,16 +14,18 @@ export const Confirmation: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Supprimer l’offre' }))
     await expect(canvas.getByRole('group', { name: 'Confirmer la suppression de « Stage DevOps de six mois »' })).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Annuler' })).toHaveFocus())
     await expect(args.onDelete).not.toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: 'Oui, supprimer' }))
     await expect(args.onDelete).toHaveBeenCalledOnce()
+    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Modération' })).toHaveFocus())
   },
 }
 export const Annulation: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Supprimer l’offre' }))
     await userEvent.click(canvas.getByRole('button', { name: 'Annuler' }))
-    await expect(canvas.getByRole('button', { name: 'Supprimer l’offre' })).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Supprimer l’offre' })).toHaveFocus())
     await expect(args.onDelete).not.toHaveBeenCalled()
   },
 }
