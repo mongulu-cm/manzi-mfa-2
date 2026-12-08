@@ -46,7 +46,7 @@ Un membre parcourt les offres communautaires (emploi, stage, alternance), identi
 Colonnes lues dans `job_offers` (schéma F-010, `supabase/schemas/job_offers.sql`) : `id`, `type` (`emploi` | `stage` | `alternance`), `title`, `company`, `location`, `description`, `apply_url`, `apply_email`, `created_at`. `author_id` et `status` ne sont pas exposés à l’interface. La RLS F-010 (`job_offers_read_active`) limite la lecture des membres connectés aux offres `active` ; l’auteur lit aussi les siennes (`job_offers_read_own`), d’où le filtre explicite `status = 'active'` côté client.
 
 - `JobOfferType` dans `apps/plateforme/app/utils/job-offers.ts` (F-010) ; `jobOfferTypeLabel`, `applyAction(offer)` (lien `https:` ou `mailto:` ; aucune action si aucune donnée valide) et `publishedAgo` dans `apps/plateforme/app/utils/job-board.ts`.
-- Composables `useJobOffers()` (liste, `load(type)`) et `useJobOffer()` (détail, `load(id)`) via le client Supabase existant (`utils/supabase.ts`), états `loading` / `error` / données ; une réponse arrivée après une nouvelle demande est ignorée. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
+- Composables `useJobOffers()` (liste, `load(type)`) et `useJobOffer()` (détail, `load(id)`) via le client Supabase existant (`utils/supabase.ts`), états `loading` / `ready` / `error` et données ; une réponse arrivée après une nouvelle demande est ignorée. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
 
 ---
 
