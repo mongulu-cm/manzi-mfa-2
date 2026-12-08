@@ -34,7 +34,7 @@ const emit = defineEmits<{ retry: [] }>()
       loading-class="space-y-4"
       @retry="emit('retry')"
     >
-      <template #error-title>
+      <template #title>
         <h1>Offre</h1>
       </template>
     </JobsLoadState>
