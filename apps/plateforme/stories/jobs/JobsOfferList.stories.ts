@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>
 export const Toutes: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await expect(canvas.getAllByRole('listitem')).toHaveLength(3)
-    await expect(canvas.getByRole('button', { name: 'Toutes' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.getByRole('button', { name: 'Toutes les offres' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(canvas.getByRole('button', { name: 'Stage' }))
     await expect(args['onUpdate:type']).toHaveBeenCalledWith('stage')
   },
