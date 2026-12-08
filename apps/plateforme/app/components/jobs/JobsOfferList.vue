@@ -24,10 +24,10 @@ const skeletons = Array.from({ length: 3 }, () => 'h-44 rounded-2xl')
         id="job-board-title"
         class="m-0"
       >
-        Offres de la communauté
+        Opportunités Tech
       </h1>
-      <p class="m-0 text-muted">
-        Emplois, stages et alternances partagés par les membres du Collectif Mongulu.
+      <p class="m-0 max-w-2xl text-lg text-muted">
+        Propulsez votre carrière avec des offres partagées par la communauté Manzi-mfa, du stage à l’emploi senior.
       </p>
     </div>
 

@@ -14,12 +14,26 @@ type Story = StoryObj<typeof meta>
 export const Emploi: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Emploi')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: 'Développeuse back-end Node.js' })).toHaveAttribute('href', `/offres/${jobOffers[0]!.id}`)
-    await expect(canvas.getByText('Publiée le 1 décembre 2026')).toBeVisible()
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Développeuse back-end Node.js' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Voir l’offre : Développeuse back-end Node.js' })).toHaveAttribute('href', `/offres/${jobOffers[0]!.id}`)
+    await expect(canvas.getByText('Il y a 2 jours')).toBeVisible()
+    await expect(canvas.getByText('Entreprise Exemple')).toBeVisible()
   },
 }
-export const Stage: Story = { args: { offer: jobOffers[1]! }, play: async ({ canvas }) => expect(canvas.getByText('Stage')).toBeVisible() }
-export const Alternance: Story = { args: { offer: jobOffers[2]! }, play: async ({ canvas }) => expect(canvas.getByText('Alternance')).toBeVisible() }
+export const Stage: Story = {
+  args: { offer: jobOffers[1]! },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Stage')).toBeVisible()
+    await expect(canvas.getByText('Il y a 5 jours')).toBeVisible()
+  },
+}
+export const Alternance: Story = {
+  args: { offer: jobOffers[2]! },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Alternance')).toBeVisible()
+    await expect(canvas.getByText('Hier')).toBeVisible()
+  },
+}
 export const ContenuLong: Story = {
   args: { offer: { ...jobOffers[0]!, title: 'Ingénieure logiciel senior spécialisée en architecture distribuée et en observabilité des plateformes', company: 'Une entreprise partenaire au nom particulièrement long du Collectif', location: 'Douala, Yaoundé ou télétravail depuis le Cameroun' } },
 }

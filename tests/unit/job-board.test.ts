@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  JOB_BOARD_COLUMNS, applyAction, formatPublishedAt, isJobOfferType, jobOfferTypeLabel,
+  JOB_BOARD_COLUMNS, applyAction, publishedAgo, publishedDate, isJobOfferType, jobOfferTypeLabel,
   loadJobOffer, loadJobOffers, parseTypeFilter,
 } from '../../apps/plateforme/app/utils/job-board'
 
@@ -65,8 +65,17 @@ describe('action de candidature', () => {
 
 describe('date de publication', () => {
   it('formate une date en français et ignore une date invalide', () => {
-    expect(formatPublishedAt('2026-12-06T10:00:00Z')).toBe('Publiée le 6 décembre 2026')
-    expect(formatPublishedAt('pas une date')).toBe('')
+    const now = new Date('2026-12-08T21:00:00Z')
+    expect(publishedAgo('2026-12-08T01:00:00Z', now)).toBe('aujourd’hui')
+    expect(publishedAgo('2026-12-09T01:00:00Z', now)).toBe('aujourd’hui')
+    expect(publishedAgo('2026-12-07T23:00:00Z', now)).toBe('hier')
+    expect(publishedAgo('2026-12-06T10:00:00Z', now)).toBe('il y a 2 jours')
+    expect(publishedAgo('2026-11-08T10:00:00Z', now)).toBe('il y a 30 jours')
+    expect(publishedAgo('2026-10-01T10:00:00Z', now)).toBe('le 1 octobre 2026')
+    expect(publishedAgo('pas une date', now)).toBe('')
+    expect(publishedAgo('2026-12-08T01:00:00Z').length).toBeGreaterThan(0)
+    expect(publishedDate('2026-12-06T10:00:00Z')).toBe('6 décembre 2026')
+    expect(publishedDate('pas une date')).toBe('')
   })
 })
 

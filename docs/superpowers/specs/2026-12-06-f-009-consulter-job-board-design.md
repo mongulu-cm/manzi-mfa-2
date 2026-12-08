@@ -52,16 +52,18 @@ Colonnes lues dans `job_offers` (schéma F-010, `supabase/schemas/job_offers.sql
 
 ## 3. Pages
 
+Alignées sur les maquettes Stitch « Job Board » et « Détail d’une offre » (validé par Franck le 2026-12-08), sans les éléments hors périmètre (recherche, filtre de lieu, favoris, salaire, logos, tags de technologies, missions, notifications).
+
 ### 3.1 Liste `/offres`
 
 - `definePageMeta({ middleware: 'auth' })`, `useSeoMeta` (« Offres — Manzi-mfa »).
-- H1 « Offres de la communauté », filtre par type (`UTabs` ou groupe de boutons : Toutes, Emploi, Stage, Alternance), synchronisé avec `?type=`.
-- Grille de `JobOfferCard` (`components/jobs/`) : titre (lien vers le détail), entreprise, lieu, badge de type, date relative.
+- H1 « Opportunités Tech » et texte d’introduction ; filtre en pilule segmentée (Toutes les offres, Emploi, Stage, Alternance), `aria-pressed`, synchronisé avec `?type=`. Le libellé « Emploi » (et non « CDI ») suit le type en base.
+- Grille de `JobsOfferCard` (`components/jobs/`) : badge de type (Status Badge de `DESIGN.md`), ancienneté relative (« Il y a 2 jours », date complète en `title`), titre, entreprise et lieu avec icônes, bouton « Voir l’offre » (nom accessible incluant le titre).
 - Lien « Offres » dans la navigation de la plateforme.
 
 ### 3.2 Détail `/offres/[id]`
 
-- Toutes les informations de l’offre, bouton principal « Candidater » : lien externe (`target="_blank"`, `rel="noopener noreferrer"`, nom accessible signalant le site externe) ou `mailto:`.
+- Lien « Retour aux offres », badge de type et « Publiée il y a … », grand titre vert, entreprise et lieu avec icônes, carte « À propos du poste » (description), carte « Candidater » : lien externe (`target="_blank"`, `rel="noopener noreferrer"`, nom accessible signalant le site externe) ou `mailto:`.
 - Offre introuvable ou inactive : message « Cette offre n’est plus disponible » et retour à la liste (pas d’erreur technique exposée).
 
 ### 3.3 États
@@ -96,4 +98,3 @@ Aujourd’hui : policy `authenticated` (F-010) + middleware `auth`. Pour ouvrir 
 ## 6. Décisions à confirmer
 
 1. Libellé de navigation « Offres ».
-2. Mise en page sans maquette Stitch accessible : liste en cartes, détail sur une page.
