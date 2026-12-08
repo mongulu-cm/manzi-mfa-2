@@ -47,10 +47,23 @@ export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>):
 }
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const DAY = 86_400_000
 
-export function formatPublishedAt(value: string): string {
+/** Ancienneté de publication en minuscules : « aujourd’hui », « hier », « il y a 3 jours » ou « le 6 décembre 2026 » au-delà d’un mois. */
+export function publishedAgo(value: string, now: Date = new Date()): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : `Publiée le ${dateFormat.format(date)}`
+  if (Number.isNaN(date.getTime())) return ''
+  const days = Math.floor(now.getTime() / DAY) - Math.floor(date.getTime() / DAY)
+  if (days <= 0) return 'aujourd’hui'
+  if (days === 1) return 'hier'
+  if (days <= 30) return `il y a ${days} jours`
+  return `le ${dateFormat.format(date)}`
+}
+
+/** Date complète, pour l’attribut title et les technologies d’assistance. */
+export function publishedDate(value: string): string {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date)
 }
 
 export const jobBoardMessages = {

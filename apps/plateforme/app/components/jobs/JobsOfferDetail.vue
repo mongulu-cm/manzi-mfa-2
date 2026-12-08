@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { formatPublishedAt, jobBoardMessages, jobOfferTypeLabel, type JobOffer } from '../../utils/job-board'
+import { jobBoardMessages, type JobOffer } from '../../utils/job-board'
 import JobsApplyCard from './JobsApplyCard.vue'
 import JobsLoadState from './JobsLoadState.vue'
+import JobsPublished from './JobsPublished.vue'
+import JobsTypeBadge from './JobsTypeBadge.vue'
 
-const props = defineProps<{
+defineProps<{
   offer: JobOffer | null
   status: 'loading' | 'ready' | 'error'
 }>()
 const emit = defineEmits<{ retry: [] }>()
-
-const published = computed(() => (props.offer ? formatPublishedAt(props.offer.created_at) : ''))
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const published = computed(() => (props.offer ? formatPublishedAt(props.offer.cr
         name="i-lucide-arrow-left"
         aria-hidden="true"
       />
-      Toutes les offres
+      Retour aux offres
     </ULink>
 
     <JobsLoadState
@@ -54,43 +54,49 @@ const published = computed(() => (props.offer ? formatPublishedAt(props.offer.cr
       aria-labelledby="job-offer-title"
       class="space-y-6"
     >
-      <header class="space-y-3">
-        <UBadge
-          :label="jobOfferTypeLabel(offer.type)"
-          color="primary"
-          variant="solid"
-        />
+      <header class="space-y-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <JobsTypeBadge :type="offer.type" />
+          <JobsPublished
+            :created-at="offer.created_at"
+            prefix="Publiée"
+          />
+        </div>
         <h1
           id="job-offer-title"
-          class="m-0 break-words"
+          class="m-0 break-words text-primary"
         >
           {{ offer.title }}
         </h1>
-        <p class="m-0 text-lg font-semibold break-words">
-          {{ offer.company }}
-        </p>
-        <p class="m-0 flex items-center gap-2 break-words">
-          <UIcon
-            name="i-lucide-map-pin"
-            aria-hidden="true"
-            class="shrink-0"
-          />
-          <span><span class="sr-only">Lieu : </span>{{ offer.location }}</span>
-        </p>
-        <p
-          v-if="published"
-          class="m-0 text-sm text-muted"
-        >
-          {{ published }}
-        </p>
+        <ul class="m-0 list-none space-y-2 p-0">
+          <li class="flex items-center gap-2 break-words">
+            <UIcon
+              name="i-lucide-building-2"
+              aria-hidden="true"
+              class="shrink-0 text-muted"
+            />
+            <span><span class="sr-only">Entreprise : </span>{{ offer.company }}</span>
+          </li>
+          <li class="flex items-center gap-2 break-words">
+            <UIcon
+              name="i-lucide-map-pin"
+              aria-hidden="true"
+              class="shrink-0 text-muted"
+            />
+            <span><span class="sr-only">Lieu : </span>{{ offer.location }}</span>
+          </li>
+        </ul>
       </header>
 
-      <section aria-labelledby="job-offer-description">
+      <section
+        aria-labelledby="job-offer-description"
+        class="space-y-3 rounded-2xl border border-[#D9D9D9] bg-white p-5"
+      >
         <h2
           id="job-offer-description"
-          class="font-display text-xl font-bold"
+          class="m-0 font-display text-xl font-bold"
         >
-          Description
+          À propos du poste
         </h2>
         <p class="m-0 break-words whitespace-pre-line">
           {{ offer.description }}
