@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   canPublishJobOffers,
+  canReviewJobOffers,
   emptyJobOffer,
   jobOfferMessages,
+  listPendingJobOffers,
   publishJobOffer,
+  reviewJobOffer,
   validateJobOffer,
   type JobOfferInput,
 } from '../../apps/plateforme/app/utils/job-offers'
@@ -97,7 +100,7 @@ describe('canPublishJobOffers', () => {
 
 describe('publishJobOffer', () => {
   it('envoie des valeurs nettoyées sans auteur ni état', async () => {
-    const offer = { id: 'o1', title: valid.title, status: 'active' }
+    const offer = { id: 'o1', title: valid.title, status: 'pending' }
     const { client, from, insert } = clientReturning({ data: offer })
     const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' }, attempt)
     expect(result).toEqual({ ok: true, offer })
@@ -133,7 +136,7 @@ describe('publishJobOffer', () => {
   })
 
   it('retrouve l’offre déjà publiée quand une nouvelle tentative réutilise son identifiant', async () => {
-    const offer = { id: 'o1', title: valid.title, status: 'active' }
+    const offer = { id: 'o1', title: valid.title, status: 'pending' }
     const maybeSingle = vi.fn(() => Promise.resolve({ data: offer, error: null }))
     const eqAuthor = vi.fn(() => ({ maybeSingle }))
     const eq = vi.fn(() => ({ eq: eqAuthor }))
@@ -146,5 +149,74 @@ describe('publishJobOffer', () => {
 
   it('signale une plateforme sans client Supabase', async () => {
     expect(await publishJobOffer(null, valid, attempt)).toEqual({ ok: false, code: 'unavailable' })
+  })
+})
+
+describe('canReviewJobOffers', () => {
+  it('réserve la validation aux mentors au profil complet et actif', () => {
+    expect(canReviewJobOffers({ is_onboarded: true, is_active: true, role: 'mentor' })).toBe(true)
+    expect(canReviewJobOffers({ is_onboarded: true, is_active: true, role: 'mentee' })).toBe(false)
+    expect(canReviewJobOffers({ is_onboarded: true, is_active: false, role: 'mentor' })).toBe(false)
+    expect(canReviewJobOffers({ is_onboarded: false, is_active: true, role: 'mentor' })).toBe(false)
+    expect(canReviewJobOffers(null)).toBe(false)
+  })
+})
+
+describe('listPendingJobOffers', () => {
+  function listing(result: { data?: unknown, error?: unknown } | Error) {
+    const order = vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve({ data: null, error: null, ...result })))
+    const eq = vi.fn(() => ({ order }))
+    const from = vi.fn(() => ({ select: () => ({ eq }) }))
+    return { client: { from } as unknown as SupabaseClient, eq, order }
+  }
+
+  it('lit les offres en attente, plus anciennes d’abord', async () => {
+    const { client, eq, order } = listing({ data: [{ id: 'o1' }] })
+    expect(await listPendingJobOffers(client)).toEqual([{ id: 'o1' }])
+    expect(eq).toHaveBeenCalledWith('status', 'pending')
+    expect(order).toHaveBeenCalledWith('created_at', { ascending: true })
+  })
+
+  it('renvoie null en cas d’erreur, d’exception ou sans client', async () => {
+    expect(await listPendingJobOffers(listing({ error: { code: '500' } }).client)).toBeNull()
+    expect(await listPendingJobOffers(listing(new Error('réseau')).client)).toBeNull()
+    expect(await listPendingJobOffers(null)).toBeNull()
+  })
+})
+
+describe('reviewJobOffer', () => {
+  function reviewing(result: { data?: unknown, error?: { code?: string } | null } | Error) {
+    const select = vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve({ data: null, error: null, ...result })))
+    const chain = { eq: vi.fn(), select }
+    chain.eq.mockReturnValue(chain)
+    const update = vi.fn(() => chain)
+    const remove = vi.fn(() => chain)
+    const from = vi.fn(() => ({ update, delete: remove }))
+    return { client: { from } as unknown as SupabaseClient, chain, update, remove }
+  }
+
+  it('valide une offre encore en attente', async () => {
+    const { client, chain, update } = reviewing({ data: [{ id: 'o1' }] })
+    expect(await reviewJobOffer(client, 'o1', 'approve')).toEqual({ ok: true })
+    expect(update).toHaveBeenCalledWith({ status: 'active' })
+    expect(chain.eq).toHaveBeenCalledWith('id', 'o1')
+    expect(chain.eq).toHaveBeenCalledWith('status', 'pending')
+  })
+
+  it('supprime une offre', async () => {
+    const { client, remove } = reviewing({ data: [{ id: 'o1' }] })
+    expect(await reviewJobOffer(client, 'o1', 'delete')).toEqual({ ok: true })
+    expect(remove).toHaveBeenCalled()
+  })
+
+  it('signale une offre déjà traitée ou non autorisée', async () => {
+    expect(await reviewJobOffer(reviewing({ data: [] }).client, 'o1', 'approve')).toEqual({ ok: false, code: 'forbidden' })
+    expect(await reviewJobOffer(reviewing({ error: { code: '42501' } }).client, 'o1', 'delete')).toEqual({ ok: false, code: 'forbidden' })
+  })
+
+  it('signale une panne sans exception', async () => {
+    expect(await reviewJobOffer(reviewing({ error: { code: '500' } }).client, 'o1', 'approve')).toEqual({ ok: false, code: 'unavailable' })
+    expect(await reviewJobOffer(reviewing(new Error('réseau')).client, 'o1', 'delete')).toEqual({ ok: false, code: 'unavailable' })
+    expect(await reviewJobOffer(null, 'o1', 'delete')).toEqual({ ok: false, code: 'unavailable' })
   })
 })
