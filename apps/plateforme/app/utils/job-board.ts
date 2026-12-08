@@ -28,7 +28,8 @@ export function parseTypeFilter(value: unknown): JobOfferType | null {
   return isJobOfferType(first) ? first : null
 }
 
-const EMAIL_PATTERN = /^[^\s@<>()[\]\\,;:"?&#/%]+@[^\s@<>()[\]\\,;:"?&#/%]+\.[^\s@<>()[\]\\,;:"?&#/%]+$/
+// Même format que la contrainte SQL de F-010 (job_offers.apply_email).
+const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 
 /** Action de candidature sûre : lien HTTPS sans identifiants, sinon email ; null si aucune donnée valide. */
 export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>): ApplyAction | null {
@@ -42,18 +43,20 @@ export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>):
     catch { /* URL invalide : on tente l'email. */ }
   }
   const email = offer.apply_email?.trim()
-  if (email && EMAIL_PATTERN.test(email)) return { href: `mailto:${email}`, external: false, label: email }
+  if (email && EMAIL_PATTERN.test(email)) return { href: `mailto:${email.replaceAll('%', '%25')}`, external: false, label: email }
   return null
 }
 
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 const DAY = 86_400_000
+// Numéro du jour calendaire dans le fuseau du membre, pour que « hier » suive son minuit local.
+const localDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY
 
 /** Ancienneté de publication en minuscules : « aujourd’hui », « hier », « il y a 3 jours » ou « le 6 décembre 2026 » au-delà d’un mois. */
 export function publishedAgo(value: string, now: Date = new Date()): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const days = Math.floor(now.getTime() / DAY) - Math.floor(date.getTime() / DAY)
+  const days = localDay(now) - localDay(date)
   if (days <= 0) return 'aujourd’hui'
   if (days === 1) return 'hier'
   if (days <= 30) return `il y a ${days} jours`

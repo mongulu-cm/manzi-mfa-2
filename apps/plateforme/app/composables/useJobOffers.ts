@@ -34,14 +34,20 @@ export function useJobOffers() {
 export function useJobOffer() {
   const offer = ref<JobOffer | null>(null)
   const status = ref<Status>('loading')
+  let requestId = 0
 
   async function load(id: string) {
+    const current = ++requestId
     status.value = 'loading'
     try {
-      offer.value = await loadJobOffer(useNuxtApp().$supabase, id)
+      const result = await loadJobOffer(useNuxtApp().$supabase, id)
+      // Une réponse pour une offre précédente est ignorée.
+      if (current !== requestId) return
+      offer.value = result
       status.value = 'ready'
     }
     catch {
+      if (current !== requestId) return
       status.value = 'error'
       Sentry.captureMessage('job_offer_unavailable', { level: 'warning' })
     }

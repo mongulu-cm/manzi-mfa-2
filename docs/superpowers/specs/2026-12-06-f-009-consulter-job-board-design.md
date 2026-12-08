@@ -45,8 +45,8 @@ Un membre parcourt les offres communautaires (emploi, stage, alternance), identi
 
 Colonnes lues dans `job_offers` (schéma F-010, `supabase/schemas/job_offers.sql`) : `id`, `type` (`emploi` | `stage` | `alternance`), `title`, `company`, `location`, `description`, `apply_url`, `apply_email`, `created_at`. `author_id` et `status` ne sont pas exposés à l’interface. La RLS F-010 (`job_offers_read_active`) limite la lecture des membres connectés aux offres `active` ; l’auteur lit aussi les siennes (`job_offers_read_own`), d’où le filtre explicite `status = 'active'` côté client.
 
-- Types et libellés dans `apps/plateforme/app/utils/job-offers.ts` : `JobOfferType`, `jobOfferTypeLabel`, `applyAction(offer)` (lien `https:` ou `mailto:` ; aucune action si aucune donnée valide).
-- Composable `useJobOffers()` : `list(type?)` et `get(id)` via le client Supabase existant (`utils/supabase.ts`), états `loading` / `error` / données. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
+- `JobOfferType` dans `apps/plateforme/app/utils/job-offers.ts` (F-010) ; `jobOfferTypeLabel`, `applyAction(offer)` (lien `https:` ou `mailto:` ; aucune action si aucune donnée valide) et `publishedAgo` dans `apps/plateforme/app/utils/job-board.ts`.
+- Composables `useJobOffers()` (liste, `load(type)`) et `useJobOffer()` (détail, `load(id)`) via le client Supabase existant (`utils/supabase.ts`), états `loading` / `error` / données ; une réponse arrivée après une nouvelle demande est ignorée. Colonnes sélectionnées explicitement ; aucune donnée de l’auteur exposée au-delà de ce que la RLS autorise.
 
 ---
 
@@ -83,7 +83,7 @@ Conforme à `DESIGN.md`, fonctionnel dès 320 px, cibles ≥ 44 px, type jamais 
 | Niveau | Contenu |
 | --- | --- |
 | Unitaires | `jobOfferTypeLabel`, `applyAction` (URL https, mailto, données invalides), filtre et tri |
-| Stories + a11y | `JobOfferCard` (défaut, textes longs, chaque type), liste (chargement, vide, vide filtré, erreur), détail |
+| Stories + a11y | `JobsOfferCard` (défaut, textes longs, chaque type), liste (chargement, vide, vide filtré, erreur), détail |
 | DB | Couvert par `supabase/tests/job_offers.test.sql` (F-010) : lecture des seules offres actives, aucun accès `anon` |
 | E2E | Accès redirigé vers `/login` sans session ; parcours liste → détail si l’auth de test (F-022) est disponible |
 

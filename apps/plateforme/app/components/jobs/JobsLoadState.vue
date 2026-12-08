@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // États partagés liste et détail : chargement (squelettes) ou erreur avec nouvel essai.
 defineProps<{
-  status: 'loading' | 'ready' | 'error'
+  status: 'loading' | 'error'
   loadingLabel: string
   errorMessage: string
   skeletons: string[]
@@ -16,6 +16,7 @@ const emit = defineEmits<{ retry: [] }>()
     aria-busy="true"
     :class="loadingClass"
   >
+    <slot name="title" />
     <span
       role="status"
       class="sr-only"
@@ -31,7 +32,7 @@ const emit = defineEmits<{ retry: [] }>()
     v-else
     class="max-w-xl space-y-4"
   >
-    <slot name="error-title" />
+    <slot name="title" />
     <UAlert
       role="alert"
       color="error"
