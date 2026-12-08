@@ -155,6 +155,7 @@ async function mockAuth(page, options = {}) {
       '/rest/v1/job_offers': async () => {
         calls.jobOffers.push(url.search)
         assert.equal(url.searchParams.get('status'), 'eq.active')
+        if (!url.searchParams.has('id')) assert.equal(url.searchParams.get('order'), 'created_at.desc')
         if (options.jobOffersError) {
           options.jobOffersError = false
           await route.fulfill({ status: 500, json: { message: 'private-database-detail' } })

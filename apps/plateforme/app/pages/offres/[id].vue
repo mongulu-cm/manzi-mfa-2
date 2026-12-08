@@ -2,6 +2,7 @@
 import { jobOfferTypeLabel } from '../../utils/job-board'
 
 definePageMeta({ middleware: 'auth' })
+useSessionGuard()
 
 const route = useRoute()
 const id = computed(() => String(route.params.id))

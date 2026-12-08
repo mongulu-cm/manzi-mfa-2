@@ -61,20 +61,26 @@ describe('action de candidature', () => {
     expect(applyAction({ apply_url: null, apply_email: 'rh@example.test?subject=x' })).toBeNull()
     expect(applyAction({ apply_url: null, apply_email: 'invalide' })).toBeNull()
   })
+
+  it('accepte un % comme la base et l’encode dans le lien', () => {
+    expect(applyAction({ apply_url: null, apply_email: 'rh%paris@example.test' }))
+      .toEqual({ href: 'mailto:rh%25paris@example.test', external: false, label: 'rh%paris@example.test' })
+  })
 })
 
 describe('date de publication', () => {
   it('formate une date en français et ignore une date invalide', () => {
-    const now = new Date('2026-12-08T21:00:00Z')
-    expect(publishedAgo('2026-12-08T01:00:00Z', now)).toBe('aujourd’hui')
-    expect(publishedAgo('2026-12-09T01:00:00Z', now)).toBe('aujourd’hui')
-    expect(publishedAgo('2026-12-07T23:00:00Z', now)).toBe('hier')
-    expect(publishedAgo('2026-12-06T10:00:00Z', now)).toBe('il y a 2 jours')
-    expect(publishedAgo('2026-11-08T10:00:00Z', now)).toBe('il y a 30 jours')
-    expect(publishedAgo('2026-10-01T10:00:00Z', now)).toBe('le 1 octobre 2026')
+    // Heures locales : le calcul suit le minuit du fuseau du membre.
+    const now = new Date(2026, 11, 8, 21, 0)
+    expect(publishedAgo(new Date(2026, 11, 8, 0, 30).toISOString(), now)).toBe('aujourd’hui')
+    expect(publishedAgo(new Date(2026, 11, 9, 1, 0).toISOString(), now)).toBe('aujourd’hui')
+    expect(publishedAgo(new Date(2026, 11, 7, 23, 30).toISOString(), now)).toBe('hier')
+    expect(publishedAgo(new Date(2026, 11, 6, 10).toISOString(), now)).toBe('il y a 2 jours')
+    expect(publishedAgo(new Date(2026, 10, 8, 10).toISOString(), now)).toBe('il y a 30 jours')
+    expect(publishedAgo(new Date(2026, 9, 1, 10).toISOString(), now)).toBe('le 1 octobre 2026')
     expect(publishedAgo('pas une date', now)).toBe('')
     expect(publishedAgo('2026-12-08T01:00:00Z').length).toBeGreaterThan(0)
-    expect(publishedDate('2026-12-06T10:00:00Z')).toBe('6 décembre 2026')
+    expect(publishedDate(new Date(2026, 11, 6, 10).toISOString())).toBe('6 décembre 2026')
     expect(publishedDate('pas une date')).toBe('')
   })
 })
