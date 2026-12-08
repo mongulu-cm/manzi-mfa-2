@@ -1,6 +1,6 @@
 # Politique de confidentialité — Manzi-mfa
 
-**Version du 28 novembre 2026.**
+**Version du 8 décembre 2026.**
 
 Le Collectif Mongulu explique ici comment les informations sont traitées lors de la consultation de Manzi-mfa et des échanges avec le collectif. Pour toute question ou demande concernant vos données, écrivez à [collectif@mongulu.cm](mailto:collectif@mongulu.cm).
 
@@ -11,10 +11,10 @@ Le Collectif Mongulu explique ici comment les informations sont traitées lors d
 | Responsable | Collectif Mongulu — collectif@mongulu.cm |
 | Service | Manzi-mfa facilite l’accès à l’emploi IT grâce à un échange avec un senior ; cette fonctionnalité n’est pas encore ouverte sur les sites |
 | Sites concernés | https://manzi-mfa-2.mongulu.cm et https://app.manzi-mfa-2.mongulu.cm |
-| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, rôle et informations professionnelles du profil, session locale, préférence d’affichage et courriels |
-| Utilisation | Affichage des pages et du profil, création du profil de mentorat et préparation de la mise en relation, connexion et maintien de session, sécurité, diagnostic et réponse à vos demandes |
+| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, rôle et informations professionnelles du profil, offres d’emploi publiées et leur moyen de candidature, session locale, préférence d’affichage et courriels |
+| Utilisation | Affichage des pages et du profil, création du profil de mentorat et préparation de la mise en relation, publication et consultation d’offres d’emploi entre membres, connexion et maintien de session, sécurité, diagnostic et réponse à vos demandes |
 | Prestataires | Cloudflare pour les sites, Supabase pour les comptes et profils, LinkedIn pour la connexion et les photos, Apify et l’acteur HarvestAPI pour l’import demandé, Sentry pour le diagnostic des erreurs |
-| Conservation | Compte et profil tant que le compte existe ; session jusqu’à déconnexion ou effacement local ; journaux Workers : 3 ou 7 jours selon l’offre ; préférence locale jusqu’à son effacement ; correspondance pendant le traitement de la demande et la durée nécessaire à sa justification |
+| Conservation | Compte, profil et offres publiées tant que le compte existe ; session jusqu’à déconnexion ou effacement local ; journaux Workers : 3 ou 7 jours selon l’offre ; préférence locale jusqu’à son effacement ; correspondance pendant le traitement de la demande et la durée nécessaire à sa justification |
 | Droits | Accès, rectification, effacement et autres droits selon la législation applicable ; demande par courriel au collectif |
 | Cadre juridique | Les règles de protection des données applicables au traitement, notamment le droit camerounais et, lorsque ses critères territoriaux sont remplis, le RGPD |
 
@@ -30,7 +30,7 @@ Notre contact pour la confidentialité et l’exercice de vos droits est [collec
 
 Cette politique couvre la vitrine à l’adresse https://manzi-mfa-2.mongulu.cm et la plateforme à l’adresse https://app.manzi-mfa-2.mongulu.cm, ainsi que vos demandes relatives à ces sites.
 
-La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
+La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les membres connectés peuvent aussi publier des offres d’emploi, de stage ou d’alternance et consulter celles des autres membres. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
 
 Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pour expliquer les données concernées, leurs finalités, leurs destinataires et leurs durées de conservation.
 
@@ -46,6 +46,8 @@ Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pou
 
 **Profil de mentorat.** Vous choisissez votre rôle (mentor ou mentoré). Si vous demandez un import, nous transmettons l’URL de votre profil LinkedIn à Apify et à l’acteur HarvestAPI pour en récupérer les informations publiques disponibles. Votre métier, votre entreprise, votre école, vos postes, vos formations, vos compétences et l’expérience calculée d’après les dates disponibles composent alors votre profil. La réponse JSON complète de l’acteur, qui peut contenir d’autres données publiques, est conservée dans Supabase et réservée au serveur. Elle est supprimée de notre base avec votre compte. Le parcours manuel permet de renseigner les données de votre profil directement. Le brouillon est conservé dans le stockage de session de l’onglet jusqu’à l’enregistrement, la déconnexion ou la fermeture de l’onglet.
 
+**Offres d’emploi.** Lorsque vous publiez une offre d’emploi, de stage ou d’alternance, nous enregistrons son type, le titre du poste, l’entreprise, le lieu, la description, le moyen de candidature indiqué (lien et, le cas échéant, adresse e-mail), l’identifiant de votre compte comme auteur, l’état de l’offre et ses dates de création et de mise à jour. Une offre active, avec l’identifiant de son auteur et l’adresse e-mail de candidature éventuelle, est visible de tous les utilisateurs connectés. Indiquez de préférence une adresse de recrutement plutôt qu’une adresse personnelle et n’inscrivez dans la description aucune donnée personnelle inutile. Pour retirer ou corriger une offre, écrivez à collectif@mongulu.cm.
+
 **Préférence d’affichage.** Le module de thème peut lire ou mémoriser une préférence sous la clé `nuxt-color-mode` dans le stockage local de votre navigateur. Cette valeur concerne l’affichage et ne constitue pas un identifiant de compte.
 
 **Courriels.** Si vous écrivez à collectif@mongulu.cm, nous recevons votre adresse électronique, le contenu de votre message et les pièces jointes que vous choisissez d’envoyer. Fournissez uniquement les informations nécessaires à votre demande et évitez de transmettre des documents sensibles sans nécessité.
@@ -54,7 +56,7 @@ Le nom, la photo et l’adresse e-mail peuvent être fournis par LinkedIn lors d
 
 ### 4. Finalités
 
-Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés.
+Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés. Les offres d’emploi publiées servent à faire connaître des opportunités aux membres et à leur permettre de candidater directement auprès du recruteur indiqué.
 
 Les informations techniques servent à afficher les pages et leurs ressources, maintenir leur disponibilité, protéger les sites contre les requêtes abusives et diagnostiquer les erreurs. La préférence locale sert à conserver un affichage cohérent.
 
@@ -74,11 +76,11 @@ La simple consultation du site ne constitue pas un consentement général à l�
 
 ### 6. Destinataires et prestataires
 
-Les personnes du collectif habilitées à administrer le service ou à traiter votre demande peuvent accéder aux informations nécessaires à leur mission.
+Les personnes du collectif habilitées à administrer le service ou à traiter votre demande peuvent accéder aux informations nécessaires à leur mission. Les offres d’emploi actives, y compris l’adresse e-mail de candidature éventuelle, sont accessibles à tous les utilisateurs connectés ; une candidature est ensuite adressée directement au recruteur, en dehors de Manzi-mfa.
 
 Cloudflare intervient pour l’hébergement, la distribution des ressources et la protection du trafic. Sentry reçoit les erreurs techniques pour le diagnostic des pannes. Les courriels transitent également par les services de messagerie de l’expéditeur et du destinataire. Les informations peuvent être communiquées aux autorités lorsqu’une demande légalement valable impose cette communication.
 
-Les polices Alegreya et Hanken Grotesk et le logo sont servis par nos sites : leur chargement ne nécessite pas de requête vers Google Fonts. Supabase héberge les comptes, les sessions et les profils. LinkedIn assure la connexion et fournit les informations autorisées. Les photos restent hébergées à l’adresse fournie par LinkedIn : leur affichage entraîne une requête de votre navigateur vers cet hébergeur, sans transmettre l’adresse de la page Manzi-mfa comme référent.
+Les polices Alegreya et Hanken Grotesk et le logo sont servis par nos sites : leur chargement ne nécessite pas de requête vers Google Fonts. Supabase héberge les comptes, les sessions, les profils et les offres d’emploi. LinkedIn assure la connexion et fournit les informations autorisées. Les photos restent hébergées à l’adresse fournie par LinkedIn : leur affichage entraîne une requête de votre navigateur vers cet hébergeur, sans transmettre l’adresse de la page Manzi-mfa comme référent.
 
 Si vous demandez l’import, Apify exécute l’acteur HarvestAPI à partir de l’URL publique fournie. Apify traite cette URL et les informations publiques récupérées pour fournir le résultat de l’import.
 
@@ -98,6 +100,7 @@ Les transferts doivent respecter les conditions du droit applicable. Lorsque le 
 | Journaux d’exécution dans Cloudflare Workers Logs | Selon la documentation du prestataire à la date de cette version : 3 jours en offre Free et 7 jours en offre Paid ; suppression à l’expiration de la rétention de l’offre |
 | Autres informations de trafic et de sécurité traitées par Cloudflare | Selon les finalités techniques, les obligations et les règles de conservation du prestataire ; la rétention des journaux Workers ne s’applique pas automatiquement à ces autres données |
 | Préférence locale `nuxt-color-mode`, lorsqu’elle est mémorisée | Jusqu’à son remplacement ou à l’effacement des données du site dans votre navigateur ; aucune expiration automatique configurée par le module |
+| Offres d’emploi publiées | Tant que le compte de leur auteur existe ; suppression avec le compte. Une offre clôturée ou retirée n’est plus visible des autres utilisateurs |
 | Correspondance et demandes d’exercice de droits | Pendant le traitement de la demande, puis uniquement pendant la durée nécessaire à la preuve de son traitement, à une obligation légale ou à la défense d’un droit ; suppression lorsque ces besoins cessent |
 | Justificatif d’identité éventuellement nécessaire | Seulement le temps nécessaire à la vérification, sauf obligation légale de conservation |
 
@@ -105,7 +108,7 @@ Les [durées de rétention Sentry](https://docs.sentry.io/security-legal-pii/sec
 
 La [documentation Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) précise les durées propres à ce service. Elles peuvent évoluer avec l’offre du prestataire. Contactez-nous pour connaître les conditions applicables à une demande particulière.
 
-Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil associé ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
+Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil et les offres d’emploi associés ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
 
 ### 9. Cookies et stockage local
 
@@ -129,7 +132,7 @@ Vous pouvez saisir l’autorité de protection des données compétente. Lorsque
 
 ### 11. Sécurité
 
-Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil.
+Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil. Seul un membre dont le profil est complet et actif peut publier une offre d’emploi, et uniquement en son propre nom.
 
 Aucun système ne garantit une sécurité absolue. Si vous constatez une divulgation ou un problème concernant vos données, signalez-le à collectif@mongulu.cm en évitant de communiquer davantage d’informations sensibles que nécessaire.
 
@@ -156,6 +159,7 @@ Cette partie documente le périmètre technique de la version conservée dans le
 - Le contact désigné pour cette version est `collectif@mongulu.cm`. Les demandes et leurs justificatifs doivent être gérés selon les finalités et critères de conservation décrits ci-dessus.
 - Notifications email des Quick Chats (F-008, octobre 2026) : le module est présent mais inactif tant que la réservation (F-007) ne l’appelle pas ou que `NUXT_NOTIFICATIONS_PROVIDER` vaut `log` (envoi à blanc, sans journal). Avant son activation, mettre à jour le texte public et `/confidentialite` : envoi au mentor et au mentoré de l’adresse e-mail, du nom de l’autre participant, de l’horaire et d’un lien vers l’échange par Cloudflare Email Service (prestataire déjà cité, nouvelle finalité) ; journal `notification_deliveries` sans adresse ni contenu (identifiants, statut, tentatives, codes d’erreur), supprimé avec le compte ; fondement : exécution du contrat ; durée de conservation du journal à fixer.
 - Profil de mentorat (F-003, novembre 2026) : rôle, nom affiché, métier, années d’expérience, entreprise ou école, LinkedIn facultatif et technologies issues de la table `tech_skills`, enregistrés en une fois par `complete_profile`. Brouillon dans `sessionStorage` (clé `manzi:profile-draft:<id>`), effacé après enregistrement et à la déconnexion. Les profils de mentors complets et actifs sont lisibles des utilisateurs connectés via `list_active_mentors` (sans e-mail, LinkedIn ni CV).
+- Offres communautaires (F-010, décembre 2026) : table `job_offers` (type, titre, entreprise, lieu, description, `apply_url` et/ou `apply_email`, `author_id`, statut, dates), supprimée en cascade avec le profil. Toute offre `active` est lisible par le rôle `authenticated`, y compris `apply_email` et `author_id` ; l’auteur lit aussi ses offres non actives. Publication par tout profil complet et actif (`can_publish_jobs`, vrai par défaut, sert à révoquer), sans modération préalable. Pas de modification ni de retrait côté client : retrait par le collectif. Fondement : exécution du contrat. Si le Job Board devient public (rôle `anon`), revoir l’exposition de `apply_email` et ce texte.
 - Actualiser la politique et l’inventaire avant l’activation de CV, réservations, échanges, statistiques, paiements ou nouveaux prestataires. Les bases juridiques, garanties de transfert et règles relatives aux mineurs doivent correspondre aux traitements effectivement mis en œuvre.
 
 Le [champ territorial du RGPD](https://www.cnil.fr/reglement-europeen-protection-donnees/chapitre1) dépend notamment de l’établissement, du ciblage de personnes dans l’Union européenne ou du suivi de leur comportement ; une simple accessibilité du site depuis l’Europe ne suffit pas à conclure à son application. Le [chapitre III du RGPD](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) décrit les obligations d’information et les droits. Le cadre camerounais comprend la loi n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel ; ses conditions d’application doivent être prises en compte pour les traitements concernés.
