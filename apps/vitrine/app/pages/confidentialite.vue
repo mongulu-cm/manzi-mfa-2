@@ -21,7 +21,7 @@ useSeoMeta({
     </h1>
     <!-- Texte public issu de PRIVACY.md ; le test E2E vérifie la parité du HTML SSR. -->
     <p>
-      <strong>Version du 28 novembre 2026.</strong>
+      <strong>Version du 8 décembre 2026.</strong>
     </p>
     <p>
       Le Collectif Mongulu explique ici comment les informations sont traitées lors de la consultation de Manzi-mfa et des échanges avec le collectif. Pour toute question ou demande concernant vos données, écrivez à <ULink
@@ -48,7 +48,7 @@ useSeoMeta({
       Cette politique couvre la vitrine à l’adresse https://manzi-mfa-2.mongulu.cm et la plateforme à l’adresse https://app.manzi-mfa-2.mongulu.cm, ainsi que vos demandes relatives à ces sites.
     </p>
     <p>
-      La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
+      La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche ensuite votre profil et permet de vous déconnecter. Les membres connectés peuvent aussi publier des offres d’emploi, de stage ou d’alternance et consulter celles des autres membres. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
     </p>
     <p>
       Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pour expliquer les données concernées, leurs finalités, leurs destinataires et leurs durées de conservation.
@@ -72,6 +72,9 @@ useSeoMeta({
       <strong>Profil de mentorat.</strong> Vous choisissez votre rôle (mentor ou mentoré). Si vous demandez un import, nous transmettons l’URL de votre profil LinkedIn à Apify et à l’acteur HarvestAPI pour en récupérer les informations publiques disponibles. Votre métier, votre entreprise, votre école, vos postes, vos formations, vos compétences et l’expérience calculée d’après les dates disponibles composent alors votre profil. La réponse JSON complète de l’acteur, qui peut contenir d’autres données publiques, est conservée dans Supabase et réservée au serveur. Elle est supprimée de notre base avec votre compte. Le parcours manuel permet de renseigner les données de votre profil directement. Le brouillon est conservé dans le stockage de session de l’onglet jusqu’à l’enregistrement, la déconnexion ou la fermeture de l’onglet.
     </p>
     <p>
+      <strong>Offres d’emploi.</strong> Lorsque vous publiez une offre d’emploi, de stage ou d’alternance, nous enregistrons son type, le titre du poste, l’entreprise, le lieu, la description, le moyen de candidature indiqué (lien et, le cas échéant, adresse e-mail), l’identifiant de votre compte comme auteur, l’état de l’offre et ses dates de création et de mise à jour. Avant sa mise en ligne, l’offre est relue par un mentor, qui la valide ou la supprime ; l’identifiant du mentor et la date de validation sont enregistrés. Une offre validée, avec l’identifiant de son auteur et l’adresse e-mail de candidature éventuelle, est visible de tous les utilisateurs connectés. Indiquez de préférence une adresse de recrutement plutôt qu’une adresse personnelle et n’inscrivez dans la description aucune donnée personnelle inutile. Pour retirer ou corriger une offre, écrivez à collectif@mongulu.cm.
+    </p>
+    <p>
       <strong>Préférence d’affichage.</strong> Le module de thème peut lire ou mémoriser une préférence sous la clé <code>nuxt-color-mode</code> dans le stockage local de votre navigateur. Cette valeur concerne l’affichage et ne constitue pas un identifiant de compte.
     </p>
     <p>
@@ -83,7 +86,7 @@ useSeoMeta({
     <h2 id="section-4">
       4. Finalités
     </h2>
-    <p>Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés.</p>
+    <p>Les données du compte permettent de vous authentifier, de maintenir votre session et d’afficher votre nom, votre photo et votre e-mail dans votre espace. Les informations du profil de mentorat servent à afficher votre profil et à préparer la mise en relation entre mentors et mentorés. Les offres d’emploi publiées servent à faire connaître des opportunités aux membres et à leur permettre de candidater directement auprès du recruteur indiqué.</p>
     <p>
       Les informations techniques servent à afficher les pages et leurs ressources, maintenir leur disponibilité, protéger les sites contre les requêtes abusives et diagnostiquer les erreurs. La préférence locale sert à conserver un affichage cohérent.
     </p>
@@ -112,13 +115,13 @@ useSeoMeta({
       6. Destinataires et prestataires
     </h2>
     <p>
-      Les personnes du collectif habilitées à administrer le service ou à traiter votre demande peuvent accéder aux informations nécessaires à leur mission.
+      Les personnes du collectif habilitées à administrer le service ou à traiter votre demande peuvent accéder aux informations nécessaires à leur mission. Les offres d’emploi actives, y compris l’adresse e-mail de candidature éventuelle, sont accessibles à tous les utilisateurs connectés ; une candidature est ensuite adressée directement au recruteur, en dehors de Manzi-mfa.
     </p>
     <p>
       Cloudflare intervient pour l’hébergement, la distribution des ressources et la protection du trafic. Sentry reçoit les erreurs techniques pour le diagnostic des pannes. Les courriels transitent également par les services de messagerie de l’expéditeur et du destinataire. Les informations peuvent être communiquées aux autorités lorsqu’une demande légalement valable impose cette communication.
     </p>
     <p>
-      Les polices Alegreya et Hanken Grotesk et le logo sont servis par nos sites : leur chargement ne nécessite pas de requête vers Google Fonts. Supabase héberge les comptes, les sessions et les profils. LinkedIn assure la connexion et fournit les informations autorisées. Les photos restent hébergées à l’adresse fournie par LinkedIn : leur affichage entraîne une requête de votre navigateur vers cet hébergeur, sans transmettre l’adresse de la page Manzi-mfa comme référent.
+      Les polices Alegreya et Hanken Grotesk et le logo sont servis par nos sites : leur chargement ne nécessite pas de requête vers Google Fonts. Supabase héberge les comptes, les sessions, les profils et les offres d’emploi. LinkedIn assure la connexion et fournit les informations autorisées. Les photos restent hébergées à l’adresse fournie par LinkedIn : leur affichage entraîne une requête de votre navigateur vers cet hébergeur, sans transmettre l’adresse de la page Manzi-mfa comme référent.
     </p>
     <p>
       Si vous demandez l’import, Apify exécute l’acteur HarvestAPI à partir de l’URL publique fournie. Apify traite cette URL et les informations publiques récupérées pour fournir le résultat de l’import.
@@ -165,6 +168,10 @@ useSeoMeta({
         <dd>Jusqu’à son remplacement ou à l’effacement des données du site dans votre navigateur ; aucune expiration automatique configurée par le module</dd>
       </div>
       <div>
+        <dt>Offres d’emploi publiées</dt>
+        <dd>Tant que le compte de leur auteur existe ; suppression avec le compte. Une offre clôturée ou retirée n’est plus visible des autres utilisateurs</dd>
+      </div>
+      <div>
         <dt>Correspondance et demandes d’exercice de droits</dt>
         <dd>Pendant le traitement de la demande, puis uniquement pendant la durée nécessaire à la preuve de son traitement, à une obligation légale ou à la défense d’un droit ; suppression lorsque ces besoins cessent</dd>
       </div>
@@ -186,7 +193,7 @@ useSeoMeta({
       >documentation Workers Logs</ULink> précise les durées propres à ce service. Elles peuvent évoluer avec l’offre du prestataire. Contactez-nous pour connaître les conditions applicables à une demande particulière.
     </p>
     <p>
-      Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil associé ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
+      Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil et les offres d’emploi associés ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
     </p>
     <h2 id="section-9">
       9. Cookies et stockage local
@@ -228,7 +235,7 @@ useSeoMeta({
       11. Sécurité
     </h2>
     <p>
-      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil.
+      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil. Seul un membre dont le profil est complet et actif peut publier une offre d’emploi, et uniquement en son propre nom ; seuls les mentors voient les offres en attente, les valident ou les suppriment.
     </p>
     <p>
       Aucun système ne garantit une sécurité absolue. Si vous constatez une divulgation ou un problème concernant vos données, signalez-le à collectif@mongulu.cm en évitant de communiquer davantage d’informations sensibles que nécessaire.

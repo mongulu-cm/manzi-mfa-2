@@ -38,7 +38,7 @@ type Story = StoryObj<typeof meta>
 export const Empty: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Publier l’offre' }))
-    const title = canvas.getByRole('textbox', { name: /Intitulé du poste/ })
+    const title = canvas.getByRole('textbox', { name: /Titre du poste/ })
     await waitFor(() => expect(title).toHaveAccessibleDescription(new RegExp(jobOfferMessages.title.slice(0, 20))))
     await expect(canvas.getByText(jobOfferMessages.applyChannel)).toBeVisible()
     await expect(args.onSubmit).not.toHaveBeenCalled()
@@ -48,10 +48,10 @@ export const Empty: Story = {
 export const FillAndSubmit: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(canvas.getByRole('radio', { name: /Stage/ }))
-    await userEvent.type(canvas.getByRole('textbox', { name: /Intitulé du poste/ }), 'Stage Data Analyst')
-    await userEvent.type(canvas.getByRole('textbox', { name: /Entreprise/ }), 'Mongulu')
-    await userEvent.type(canvas.getByRole('textbox', { name: /Lieu/ }), 'Yaoundé')
-    await userEvent.type(canvas.getByRole('textbox', { name: /Description/ }), 'Stage de six mois en analyse de données produit.')
+    await userEvent.type(canvas.getByRole('textbox', { name: /Titre du poste/ }), 'Stage Data Analyst')
+    await userEvent.type(canvas.getByRole('textbox', { name: /Nom de l’entreprise/ }), 'Mongulu')
+    await userEvent.type(canvas.getByRole('textbox', { name: /Ville \/ Pays/ }), 'Yaoundé')
+    await userEvent.type(canvas.getByRole('textbox', { name: /Description du poste/ }), 'Stage de six mois en analyse de données produit.')
     await userEvent.type(canvas.getByRole('textbox', { name: /Adresse e-mail de candidature/ }), 'jobs@example.com')
     await userEvent.click(canvas.getByRole('button', { name: 'Publier l’offre' }))
     await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1))
@@ -80,7 +80,7 @@ export const ServerError: Story = {
   args: { modelValue: filled, error: jobOfferPublishMessages.unavailable },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('alert')).toHaveTextContent(/n’a pas été publiée/)
-    await expect(canvas.getByRole('textbox', { name: /Intitulé du poste/ })).toHaveValue(filled.title)
+    await expect(canvas.getByRole('textbox', { name: /Titre du poste/ })).toHaveValue(filled.title)
   },
 }
 
