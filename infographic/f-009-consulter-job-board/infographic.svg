@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941">
+  <!-- Style tldraw : traits à main levée (déplacement léger), fond blanc, couleurs sobres. Faits vérifiés de la PR #72 uniquement. -->
+  <defs>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="9" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5"/>
+    </filter>
+    <marker id="head" viewBox="0 0 20 20" refX="16" refY="10" markerWidth="14" markerHeight="14" orient="auto">
+      <path d="M2 3 L17 10 L2 17" fill="none" stroke="#2f2f2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Caveat', 'Noteworthy', 'Marker Felt', 'Bradley Hand', sans-serif; fill: #2f2f2f; }
+    .title { font-size: 54px; font-weight: 700; }
+    .subtitle { font-size: 30px; fill: #5b5b5b; }
+    .label { font-size: 38px; font-weight: 700; letter-spacing: 1px; }
+    .item { font-size: 29px; }
+    .small { font-size: 25px; fill: #555; }
+    .note { font-size: 28px; fill: #576f1f; }
+    .box { fill: #fbf7ee; stroke: #2f2f2f; stroke-width: 3; }
+    .accent { fill: none; stroke: #576f1f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .warn { fill: none; stroke: #9a5a3c; stroke-width: 3; stroke-linecap: round; }
+    .arrow { fill: none; stroke: #2f2f2f; stroke-width: 3.2; stroke-linecap: round; }
+  </style>
+  <rect width="1672" height="941" fill="#ffffff"/>
+
+  <text class="title" x="836" y="78" text-anchor="middle">F-009 · Consulter le Job Board</text>
+  <text class="subtitle" x="836" y="118" text-anchor="middle">PR #72 — problème → changements → résultat vérifié</text>
+  <path class="accent" filter="url(#wobble)" d="M560 134 Q836 150 1112 134"/>
+
+  <g filter="url(#wobble)">
+    <rect class="box" x="48" y="190" width="430" height="590" rx="18"/>
+    <rect class="box" x="590" y="190" width="560" height="590" rx="18"/>
+    <rect class="box" x="1262" y="190" width="362" height="590" rx="18"/>
+    <path class="arrow" marker-end="url(#head)" d="M486 485 Q535 470 580 485"/>
+    <path class="arrow" marker-end="url(#head)" d="M1158 485 Q1207 470 1252 485"/>
+  </g>
+
+  <!-- PROBLÈME -->
+  <g filter="url(#wobble)"><circle class="warn" cx="92" cy="240" r="22"/><path class="warn" d="M92 228 L92 244 M92 252 L92 254"/></g>
+  <text class="label" x="128" y="252">PROBLÈME</text>
+  <text class="item" x="78" y="318">Les offres publiées</text>
+  <text class="item" x="78" y="352">via F-010 n’ont pas</text>
+  <text class="item" x="78" y="386">de page à consulter</text>
+  <text class="item" x="78" y="450">Il faut : offres actives,</text>
+  <text class="item" x="78" y="484">type emploi / stage /</text>
+  <text class="item" x="78" y="518">alternance visible,</text>
+  <text class="item" x="78" y="552">infos pour candidater,</text>
+  <text class="item" x="78" y="586">états vide, chargement</text>
+  <text class="item" x="78" y="620">et erreur</text>
+  <text class="small" x="78" y="740">Issue #17 · Vague 2</text>
+
+  <!-- CHANGEMENTS -->
+  <g filter="url(#wobble)"><rect class="accent" x="618" y="220" width="40" height="40" rx="6"/><path class="accent" d="M626 240 L650 240 M638 228 L638 252"/></g>
+  <text class="label" x="672" y="252">CHANGEMENTS</text>
+  <text class="item" x="620" y="318">• /offres « Opportunités Tech »</text>
+  <text class="item" x="620" y="352">   filtre Toutes · Emploi · Stage · Alternance</text>
+  <text class="item" x="620" y="408">• Cartes : type, date relative,</text>
+  <text class="item" x="620" y="442">   entreprise, lieu, « Voir l’offre »</text>
+  <text class="item" x="620" y="498">• /offres/[id] : « À propos du poste »</text>
+  <text class="item" x="620" y="532">   + Candidater (lien https ou email)</text>
+  <text class="item" x="620" y="588">• Lecture job_offers, status = active</text>
+  <text class="item" x="620" y="622">   (RLS de F-010)</text>
+  <text class="item" x="620" y="678">• Réservé aux membres connectés</text>
+  <text class="note" x="620" y="740">Mise en page alignée sur les maquettes Stitch</text>
+
+  <!-- RÉSULTAT -->
+  <g filter="url(#wobble)"><circle class="accent" cx="1306" cy="240" r="22"/><path class="accent" d="M1295 241 L1303 250 L1318 231"/></g>
+  <text class="label" x="1342" y="252">RÉSULTAT</text>
+  <text class="item" x="1292" y="318">✓ npm run check</text>
+  <text class="item" x="1292" y="372">✓ 549 tests unitaires</text>
+  <text class="item" x="1292" y="426">✓ 94 stories + axe</text>
+  <text class="item" x="1292" y="480">✓ E2E : sans session</text>
+  <text class="item" x="1292" y="514">   → /login, filtre,</text>
+  <text class="item" x="1292" y="548">   détail au clavier, 320 px</text>
+  <text class="item" x="1292" y="602">✓ Fallow</text>
+  <text class="item" x="1292" y="656">✓ CI verte</text>
+  <text class="small" x="1292" y="740">Offre fermée → « indisponible »</text>
+
+  <text class="small" x="836" y="860" text-anchor="middle">Hors périmètre : recherche, filtre de lieu, favoris, salaire, logos, tags de technologies</text>
+</svg>
