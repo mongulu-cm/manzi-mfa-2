@@ -8,7 +8,7 @@
 - **Éléments d’architecture** : `AR-005`, `AR-007`, `AR-008`, `AR-013`
 - **Dépendances** : F-002 (#9, terminée), F-017 (#13, terminée)
 - **Date** : 2026-12-06
-- **Statut** : Politique de publication validée par le porteur (publication ouverte à tous les inscrits et directe ; la liste blanche du 2026-12-06 est remplacée le 2026-12-08)
+- **Statut** : Politique de publication validée par le porteur (publication ouverte à tous les inscrits au profil complet et actif, et directe ; la liste blanche du 2026-12-06 est remplacée le 2026-12-08)
 
 ---
 
@@ -24,7 +24,7 @@ Permettre aux membres Mongulu et entreprises partenaires autorisés de publier u
 | Formulaire imposant les informations minimales et le type | `JobOfferForm` (Nuxt UI) : type, intitulé, entreprise, lieu, description, lien ou e-mail ; mêmes règles côté client (`validateJobOffer`) et en base (contraintes `CHECK`) |
 | Publication valide persistée avec son auteur et son état | `public.job_offers` : `author_id` par défaut `auth.uid()` et `status` par défaut `active`, colonnes non insérables par le client |
 | Utilisateur non autorisé ne peut pas publier | RLS `job_offers_insert_authorized` ; refus `42501` traduit en message dédié ; pgTAP couvre membre dont le droit est retiré, profil incomplet, profil désactivé, usurpation d’auteur et anonyme |
-| Politique directe ou avec validation explicitée | **Publication directe ouverte à tous les inscrits** (décision du 2026-12-08, qui remplace la liste blanche du 2026-12-06), documentée dans le README |
+| Politique directe ou avec validation explicitée | **Publication directe ouverte à tous les inscrits au profil complet et actif** (décision du 2026-12-08, qui remplace la liste blanche du 2026-12-06), documentée dans le README |
 
 ### Hors périmètre
 
