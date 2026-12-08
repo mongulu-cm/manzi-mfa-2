@@ -56,9 +56,9 @@ const bounds = ([min, max]: readonly [number, number]) =>
 
 export const jobOfferMessages = {
   type: 'Choisissez le type d’offre.',
-  title: `Indiquez l’intitulé du poste (${bounds(JOB_OFFER_LIMITS.title)}).`,
+  title: `Indiquez le titre du poste (${bounds(JOB_OFFER_LIMITS.title)}).`,
   company: `Indiquez l’entreprise (${bounds(JOB_OFFER_LIMITS.company)}).`,
-  location: `Indiquez le lieu (${bounds(JOB_OFFER_LIMITS.location)}).`,
+  location: `Indiquez la ville ou le pays (${bounds(JOB_OFFER_LIMITS.location)}).`,
   description: `Décrivez l’offre (${bounds(JOB_OFFER_LIMITS.description)}).`,
   controlCharacters: 'Retirez les caractères invisibles copiés avec le texte.',
   applyUrl: 'Saisissez un lien commençant par https://',
