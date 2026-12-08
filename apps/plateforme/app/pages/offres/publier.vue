@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/nuxt'
 import { canPublishJobOffers, emptyJobOffer, jobOfferPublishMessages, publishJobOffer, type JobOfferInput, type JobOfferRecord } from '../../utils/job-offers'
 
 definePageMeta({ middleware: 'auth' })
-useSeoMeta({ title: 'Publier une offre — Manzi-mfa' })
+useSeoMeta({ title: 'Publier une nouvelle offre — Manzi-mfa' })
 
 const auth = useAuth()
 const { $supabase } = useNuxtApp()
@@ -61,10 +61,10 @@ async function publishAnother() {
         tabindex="-1"
         class="m-0"
       >
-        Publier une offre
+        Publier une nouvelle offre
       </h1>
       <p class="m-0 text-muted">
-        Partagez un emploi, un stage ou une alternance avec la communauté Mongulu. L’offre est visible dès sa publication.
+        Partagez une opportunité avec la communauté et trouvez le profil idéal parmi nos talents.
       </p>
     </header>
     <template v-if="auth.state.sessionError">
