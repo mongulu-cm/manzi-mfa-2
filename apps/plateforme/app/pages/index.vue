@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { canPublishJobOffers } from '../utils/job-offers'
+import { canPublishJobOffers, canReviewJobOffers } from '../utils/job-offers'
 import { onboardingRedirect } from '../utils/profile-draft'
 
 definePageMeta({ middleware: 'auth' })
@@ -59,6 +59,14 @@ async function logout() {
       to="/offres/publier"
       label="Publier une offre"
       icon="i-lucide-megaphone"
+      variant="outline"
+      class="min-h-11"
+    />
+    <UButton
+      v-if="canReviewJobOffers(auth.state.profile)"
+      to="/offres/a-valider"
+      label="Offres à valider"
+      icon="i-lucide-clipboard-check"
       variant="outline"
       class="min-h-11"
     />
