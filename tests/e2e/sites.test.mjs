@@ -154,6 +154,12 @@ async function mockAuth(page, options = {}) {
       },
       '/rest/v1/job_offers': async () => {
         calls.jobOffers.push(url.search)
+        if (route.request().method() === 'DELETE') {
+          // Suppression par un mentor (F-010) : la RLS décide, le mock renvoie la ligne supprimée.
+          calls.deletions = [...(calls.deletions ?? []), url.searchParams.get('id')]
+          await route.fulfill({ json: [{ id: url.searchParams.get('id')?.replace(/^eq\./, '') }] })
+          return
+        }
         assert.equal(url.searchParams.get('status'), 'eq.active')
         if (!url.searchParams.has('id')) assert.equal(url.searchParams.get('order'), 'created_at.desc')
         if (options.jobOffersError) {
@@ -189,6 +195,32 @@ async function mockAuth(page, options = {}) {
   })
   return calls
 }
+
+test('F-009 : un mentor supprime une offre du Job Board après confirmation', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  try {
+    const calls = await mockAuth(page, { savedProfile: { is_active: true } })
+    await page.goto(`${appUrl}/login`)
+    await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+    await page.waitForURL(`${appUrl}/`)
+    const offer = jobOffers[0]
+    await page.goto(`${appUrl}/offres/${offer.id}`)
+    await page.getByRole('heading', { level: 1, name: offer.title }).waitFor()
+    await page.getByRole('button', { name: 'Supprimer l’offre' }).click()
+    const confirmation = page.getByRole('group', { name: `Confirmer la suppression de « ${offer.title} »` })
+    await confirmation.getByRole('button', { name: 'Annuler' }).click()
+    assert.equal(calls.deletions, undefined)
+    await page.getByRole('button', { name: 'Supprimer l’offre' }).click()
+    await assertNoOverflowOrSeriousViolation(page)
+    await confirmation.getByRole('button', { name: 'Oui, supprimer' }).click()
+    await page.waitForURL(`${appUrl}/offres`)
+    assert.deepEqual(calls.deletions, [`eq.${offer.id}`])
+    assert.deepEqual(errors, [])
+  }
+  finally { await page.close() }
+}, { timeout: 60_000 })
 
 test('le départ LinkedIn refuse les challenges invalides sans cache', async () => {
   const response = await fetch(`${appUrl}/api/auth/linkedin`, {
@@ -405,6 +437,8 @@ test('F-009 : le Job Board est réservé aux membres et mène à la candidature'
     await page.getByRole('heading', { level: 1, name: 'Stage DevOps de six mois' }).waitFor()
     const apply = page.getByRole('link', { name: 'Candidater par email à stages@example.invalid' })
     assert.equal(await apply.getAttribute('href'), 'mailto:stages@example.invalid')
+    // Profil sans is_active : pas de modération affichée.
+    assert.equal(await page.getByRole('button', { name: 'Supprimer l’offre' }).count(), 0)
     await assertNoOverflowOrSeriousViolation(page)
 
     await page.goto(`${appUrl}/offres/6d7e8f90-1a2b-4c3d-8e9f-0a1b2c3d4e5f`)
