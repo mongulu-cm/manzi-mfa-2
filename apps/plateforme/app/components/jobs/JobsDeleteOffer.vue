@@ -9,20 +9,39 @@ const emit = defineEmits<{ delete: [] }>()
 
 const confirming = ref(false)
 const confirmLabel = computed(() => `Confirmer la suppression de « ${props.title} »`)
+// Le focus suit l'élément affiché à la place de celui qui disparaît (clavier, lecteur d'écran).
+const section = ref<HTMLElement | null>(null)
 
+function focusIn(selector: string) {
+  void nextTick(() => section.value?.querySelector<HTMLElement>(selector)?.focus())
+}
+function ask() {
+  confirming.value = true
+  focusIn('[data-focus="cancel"]')
+}
+function cancel() {
+  confirming.value = false
+  focusIn('[data-focus="trigger"]')
+}
 function confirm() {
   confirming.value = false
   emit('delete')
+  focusIn('h2')
 }
+watch(() => props.error, (error) => {
+  if (error) focusIn('[role="alert"]')
+})
 </script>
 
 <template>
   <section
+    ref="section"
     aria-labelledby="job-offer-moderation"
     class="space-y-3 rounded-2xl border border-[#D9D9D9] bg-white p-5"
   >
     <h2
       id="job-offer-moderation"
+      tabindex="-1"
       class="m-0 font-display text-xl font-bold"
     >
       Modération
@@ -33,6 +52,7 @@ function confirm() {
     <UAlert
       v-if="error"
       role="alert"
+      tabindex="-1"
       color="error"
       variant="soft"
       :title="error"
@@ -54,10 +74,11 @@ function confirm() {
       />
       <UButton
         label="Annuler"
+        data-focus="cancel"
         color="neutral"
         variant="outline"
         class="min-h-11"
-        @click="confirming = false"
+        @click="cancel"
       />
     </div>
     <UButton
@@ -69,7 +90,8 @@ function confirm() {
       class="min-h-11"
       :loading="busy"
       :disabled="busy"
-      @click="confirming = true"
+      data-focus="trigger"
+      @click="ask"
     />
   </section>
 </template>

@@ -25,6 +25,8 @@ function reportDeleteFailure(code: JobOfferReviewErrorCode) {
   // Seuls le code et l'action sont remontés : aucun contenu d'offre.
   Sentry.captureMessage('job_offer_review_failed', { level: 'warning', tags: { code, action: 'delete' } })
   deleteError.value = jobOfferReviewMessages[code]
+  // Offre déjà supprimée ou droit retiré : l'état affiché est rafraîchi, comme sur /offres/a-valider.
+  if (code === 'forbidden') void load(id.value)
 }
 
 async function deleteOffer(current: JobOffer) {
