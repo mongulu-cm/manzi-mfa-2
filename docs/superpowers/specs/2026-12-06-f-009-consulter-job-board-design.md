@@ -65,7 +65,7 @@ Alignées sur les maquettes Stitch « Job Board » et « Détail d’une offre �
 
 - Lien « Retour aux offres », badge de type et « Publiée il y a … », grand titre vert, entreprise et lieu avec icônes, carte « À propos du poste » (description), carte « Candidater » : lien externe (`target="_blank"`, `rel="noopener noreferrer"`, nom accessible signalant le site externe) ou `mailto:`.
 - Offre introuvable ou inactive : message « Cette offre n’est plus disponible » et retour à la liste (pas d’erreur technique exposée).
-- Modération (décision de Franck, 2026-12-08) : un mentor (rôle `mentor`, profil complet et actif, `canReviewJobOffers`) voit une carte « Modération » avec « Supprimer l’offre ». Une confirmation explicite (« Oui, supprimer » / « Annuler ») précède l’appel `reviewJobOffer(…, 'delete')` de F-010 ; la RLS décide. Succès : toast et retour à `/offres` ; échec : message `jobOfferReviewMessages`, Sentry avec le code seulement.
+- Modération (décision de Franck, 2026-12-08) : un mentor (rôle `mentor`, profil complet et actif, `canReviewJobOffers`) voit une carte « Modération » avec « Supprimer l’offre ». Une confirmation explicite (« Oui, supprimer » / « Annuler ») précède l’appel `reviewJobOffer(…, 'delete')` de F-010 ; la RLS décide. Succès : toast et retour à `/offres` ; échec : message `jobOfferReviewMessages` (focus sur l’alerte), Sentry avec les tags `code` et `action: 'delete'` seulement, sans contenu d’offre ; sur `forbidden`, l’offre est rechargée (« Offre indisponible » si elle a déjà été supprimée). Le focus revient sur « Supprimer l’offre » après « Annuler ».
 
 ### 3.3 États
 
