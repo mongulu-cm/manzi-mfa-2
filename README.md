@@ -286,7 +286,7 @@ La page `/ressources` de la vitrine présente une sélection de services externe
 
 ## Publication d’offres communautaires (F-010)
 
-La page `/offres/publier` de la plateforme permet à tout membre inscrit de publier un emploi, un stage ou une alternance. Le bouton « Publier une offre » n’apparaît sur `/` que pour un membre qui en a le droit ; un membre dont le droit a été retiré qui ouvre la page voit un message l’invitant à contacter l’équipe Mongulu.
+La page `/offres/publier` de la plateforme permet à tout membre inscrit, au profil complet et actif, de publier un emploi, un stage ou une alternance. Le bouton « Publier une offre » n’apparaît sur `/` que pour un membre qui en a le droit ; un membre dont le profil est incomplet ou dont le droit a été retiré qui ouvre la page voit un message l’invitant à contacter l’équipe Mongulu.
 
 **Politique retenue.** Publication ouverte à tous les inscrits et directe (décision du 2026-12-08) : une offre valide est active dès sa soumission, sans validation préalable. Est autorisé un profil complet (`is_onboarded`), actif (`is_active`) et dont le droit de publier n’a pas été retiré (`profiles.can_publish_jobs`, vrai par défaut). La politique RLS `job_offers_insert_authorized` applique cette règle en base ; l’interface ne fait que la refléter.
 
