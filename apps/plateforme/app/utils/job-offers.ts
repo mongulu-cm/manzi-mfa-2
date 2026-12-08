@@ -70,7 +70,8 @@ export const jobOfferMessages = {
 
 // Mêmes expressions que les contraintes SQL.
 const APPLY_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?([/?#]\S*)?$/i
-const APPLY_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
+/** Format de `apply_email`, identique à la contrainte SQL de F-010 ; partagé avec le Job Board (F-009). */
+export const APPLY_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const TYPES: readonly string[] = JOB_OFFER_TYPES.map(type => type.value)
 
 // Caractères de contrôle refusés en base, hormis tabulation et retours à la ligne.

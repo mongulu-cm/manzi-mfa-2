@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType } from './job-offers'
+import { APPLY_EMAIL_RE, JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType } from './job-offers'
 
 // F-009 — consultation du Job Board ; types et bornes partagés avec F-010 (job-offers.ts).
 
@@ -28,9 +28,6 @@ export function parseTypeFilter(value: unknown): JobOfferType | null {
   return isJobOfferType(first) ? first : null
 }
 
-// Même format que la contrainte SQL de F-010 (job_offers.apply_email).
-const EMAIL_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
-
 /** Action de candidature sûre : lien HTTPS sans identifiants, sinon email ; null si aucune donnée valide. */
 export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>): ApplyAction | null {
   if (offer.apply_url) {
@@ -43,7 +40,7 @@ export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>):
     catch { /* URL invalide : on tente l'email. */ }
   }
   const email = offer.apply_email?.trim()
-  if (email && EMAIL_PATTERN.test(email)) return { href: `mailto:${email.replaceAll('%', '%25')}`, external: false, label: email }
+  if (email && APPLY_EMAIL_RE.test(email)) return { href: `mailto:${email.replaceAll('%', '%25')}`, external: false, label: email }
   return null
 }
 
