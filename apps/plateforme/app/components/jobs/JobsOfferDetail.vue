@@ -104,6 +104,7 @@ const emit = defineEmits<{ retry: [] }>()
       </section>
 
       <JobsApplyCard :offer="offer" />
+      <slot name="actions" />
     </article>
   </div>
 </template>
