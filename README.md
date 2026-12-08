@@ -284,16 +284,16 @@ La page `/ressources` de la vitrine présente une sélection de services externe
 
 ## Publication d’offres communautaires (F-010)
 
-La page `/offres/publier` de la plateforme permet aux membres et partenaires autorisés de publier un emploi, un stage ou une alternance. Le bouton « Publier une offre » n’apparaît sur `/` que pour eux ; un autre membre qui ouvre la page voit un message l’invitant à contacter l’équipe Mongulu.
+La page `/offres/publier` de la plateforme permet à tout membre inscrit de publier un emploi, un stage ou une alternance. Le bouton « Publier une offre » n’apparaît sur `/` que pour un membre qui en a le droit ; un membre dont le droit a été retiré qui ouvre la page voit un message l’invitant à contacter l’équipe Mongulu.
 
-**Politique retenue.** Liste blanche, publication directe : une offre valide est active dès sa soumission, sans validation préalable. Est autorisé un profil complet (`is_onboarded`), actif (`is_active`) et inscrit sur la liste blanche (`profiles.can_publish_jobs`). La politique RLS `job_offers_insert_authorized` applique cette règle en base ; l’interface ne fait que la refléter.
+**Politique retenue.** Publication ouverte à tous les inscrits et directe (décision du 2026-12-08) : une offre valide est active dès sa soumission, sans validation préalable. Est autorisé un profil complet (`is_onboarded`), actif (`is_active`) et dont le droit de publier n’a pas été retiré (`profiles.can_publish_jobs`, vrai par défaut). La politique RLS `job_offers_insert_authorized` applique cette règle en base ; l’interface ne fait que la refléter.
 
-**Déploiement.** Appliquer la migration `supabase/migrations/*_job_offers.sql` avant de déployer `apps/plateforme` (la plateforme lit `profiles.is_active` et `profiles.can_publish_jobs`), puis inscrire les premiers publicateurs comme ci-dessous. Avant d’ouvrir la publication, vérifier que `PRIVACY.md` couvre l’adresse e-mail de candidature qu’un recruteur peut publier.
+**Déploiement.** Appliquer la migration `supabase/migrations/*_job_offers.sql` avant de déployer `apps/plateforme` (la plateforme lit `profiles.is_active` et `profiles.can_publish_jobs`). Les comptes existants reçoivent le droit de publier, comme les nouveaux inscrits. Avant d’ouvrir la publication, vérifier que `PRIVACY.md` couvre l’adresse e-mail de candidature qu’un recruteur peut publier.
 
-**Autoriser ou retirer un publicateur.** Le client ne peut pas modifier `can_publish_jobs`. Depuis le SQL Editor Supabase (rôle `postgres`), sur le projet visé :
+**Retirer ou rendre le droit de publier.** Le client ne peut pas modifier `can_publish_jobs`. Depuis le SQL Editor Supabase (rôle `postgres`), sur le projet visé :
 
 ```sql
-UPDATE public.profiles SET can_publish_jobs = true WHERE id = '<uuid du compte>';  -- false pour retirer
+UPDATE public.profiles SET can_publish_jobs = false WHERE id = '<uuid du compte>';  -- true pour le rendre
 ```
 
 L’identifiant se trouve dans **Authentication → Users**. Retirer l’autorisation n’affecte pas les offres déjà publiées ; leur fermeture relève de F-011.

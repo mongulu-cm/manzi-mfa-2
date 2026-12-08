@@ -44,7 +44,7 @@ export interface ProfileRecord {
   linkedin_details?: LinkedInDetails | null
   linkedin_skills?: string[] | null
   is_onboarded: boolean
-  /** Liste blanche des publicateurs d'offres (F-010) ; absente des réponses antérieures. */
+  /** Droit de publier des offres (F-010), vrai par défaut ; absent des réponses antérieures. */
   can_publish_jobs?: boolean
   is_active?: boolean
 }

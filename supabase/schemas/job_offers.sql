@@ -1,6 +1,6 @@
 -- F-010 — Offres communautaires (emploi, stage, alternance).
--- Politique retenue : seuls les profils inscrits sur liste blanche (profiles.can_publish_jobs,
--- activé par un administrateur en base) publient ; une offre valide est active dès sa soumission.
+-- Politique retenue : tout profil complet et actif publie (profiles.can_publish_jobs, vrai par défaut,
+-- qu'un administrateur peut retirer en base) ; une offre valide est active dès sa soumission.
 
 -- Le texte libre ne doit contenir ni caractère de contrôle (hormis tabulation et retours à la ligne)
 -- ni espaces de bord, et respecter ses bornes.
@@ -45,7 +45,7 @@ GRANT SELECT ON TABLE public.job_offers TO authenticated;
 GRANT INSERT (id, type, title, company, location, description, apply_url, apply_email) ON TABLE public.job_offers TO authenticated;
 GRANT ALL ON TABLE public.job_offers TO service_role;
 
--- Publicateur autorisé : profil complet, actif et inscrit sur la liste blanche.
+-- Publicateur autorisé : profil complet, actif et dont le droit de publier n’a pas été retiré.
 -- SECURITY INVOKER : la RLS de profiles ne laisse lire que la ligne de l'utilisateur connecté.
 CREATE FUNCTION private.can_publish_job_offers()
 RETURNS boolean

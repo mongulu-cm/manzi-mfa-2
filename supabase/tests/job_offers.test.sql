@@ -2,9 +2,9 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 SET search_path = public, extensions;
-SELECT plan(32);
+SELECT plan(33);
 
--- Publicateur autorisé, membre non autorisé, publicateur au profil incomplet et publicateur désactivé.
+-- Publicateur autorisé, membre dont le droit a été retiré, publicateur au profil incomplet et publicateur désactivé.
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('e0000000-0000-0000-0000-000000000001', 'publisher@example.invalid', '{"name":"Awa Publicatrice"}'),
   ('e0000000-0000-0000-0000-000000000002', 'member@example.invalid', '{"name":"Membre"}'),
@@ -13,8 +13,8 @@ INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
 UPDATE public.profiles SET role = 'mentor', headline = 'Recruteuse', company_or_school = 'Mongulu',
   years_of_experience = 10, is_onboarded = true
   WHERE id IN ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000004');
-UPDATE public.profiles SET can_publish_jobs = true
-  WHERE id IN ('e0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000003', 'e0000000-0000-0000-0000-000000000004');
+SELECT ok((SELECT bool_and(can_publish_jobs) FROM public.profiles WHERE id::text LIKE 'e0000000-%'), 'Un nouveau membre peut publier par défaut');
+UPDATE public.profiles SET can_publish_jobs = false WHERE id = 'e0000000-0000-0000-0000-000000000002';
 UPDATE public.profiles SET is_active = false WHERE id = 'e0000000-0000-0000-0000-000000000004';
 
 CREATE TEMP TABLE offer_sql (name text PRIMARY KEY, body text) ON COMMIT DROP;
@@ -25,7 +25,7 @@ INSERT INTO offer_sql VALUES ('valid', $$
     'Rejoindre une équipe produit pour construire la plateforme de mentorat.', 'https://example.com/jobs/1')
 $$);
 
-SELECT ok(NOT has_column_privilege('authenticated', 'public.profiles', 'can_publish_jobs', 'UPDATE'), 'La liste blanche n’est pas modifiable par le client');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.profiles', 'can_publish_jobs', 'UPDATE'), 'Le droit de publier n’est pas modifiable par le client');
 SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'author_id', 'INSERT'), 'L’auteur n’est pas choisi par le client');
 SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'status', 'INSERT'), 'L’état n’est pas choisi par le client');
 SELECT ok(NOT has_table_privilege('authenticated', 'public.job_offers', 'UPDATE'), 'Aucune modification cliente avant F-011');
@@ -64,10 +64,10 @@ SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location
   VALUES ('emploi', 'Email invalide', 'Mongulu', 'Douala', 'L’adresse email doit avoir un format valide.', 'pas-un-email')$$, '23514', NULL, 'Email invalide refusé');
 SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_url, author_id)
   VALUES ('emploi', 'Usurpation', 'Mongulu', 'Douala', 'Publier au nom d’un autre membre est interdit.', 'https://example.com', 'e0000000-0000-0000-0000-000000000002')$$, '42501', NULL, 'Publication au nom d’un autre refusée');
-SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'Un membre ne s’ajoute pas à la liste blanche');
+SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'Un membre ne s’accorde pas le droit de publier');
 
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
-SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre hors liste blanche ne publie pas');
+SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre dont le droit a été retiré ne publie pas');
 SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'Un membre lit les offres actives');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000003', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil incomplet ne publie pas');

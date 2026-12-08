@@ -8,7 +8,7 @@
 - **Éléments d’architecture** : `AR-005`, `AR-007`, `AR-008`, `AR-013`
 - **Dépendances** : F-002 (#9, terminée), F-017 (#13, terminée)
 - **Date** : 2026-12-06
-- **Statut** : Politique de publication validée par le porteur (liste blanche, publication directe)
+- **Statut** : Politique de publication validée par le porteur (publication ouverte à tous les inscrits et directe ; la liste blanche du 2026-12-06 est remplacée le 2026-12-08)
 
 ---
 
@@ -20,17 +20,17 @@ Permettre aux membres Mongulu et entreprises partenaires autorisés de publier u
 
 | Critère (issue #18) | Réponse de conception |
 | --- | --- |
-| Publicateur authentifié et reconnu comme membre ou partenaire autorisé | Session Supabase obligatoire (middleware `auth`) ; liste blanche `profiles.can_publish_jobs`, profil complet et actif (§ 3) |
+| Publicateur authentifié et reconnu comme membre ou partenaire autorisé | Session Supabase obligatoire (middleware `auth`) ; droit `profiles.can_publish_jobs` (vrai par défaut, retirable), profil complet et actif (§ 3) |
 | Formulaire imposant les informations minimales et le type | `JobOfferForm` (Nuxt UI) : type, intitulé, entreprise, lieu, description, lien ou e-mail ; mêmes règles côté client (`validateJobOffer`) et en base (contraintes `CHECK`) |
 | Publication valide persistée avec son auteur et son état | `public.job_offers` : `author_id` par défaut `auth.uid()` et `status` par défaut `active`, colonnes non insérables par le client |
-| Utilisateur non autorisé ne peut pas publier | RLS `job_offers_insert_authorized` ; refus `42501` traduit en message dédié ; pgTAP couvre membre hors liste, profil incomplet, profil désactivé, usurpation d’auteur et anonyme |
-| Politique directe ou avec validation explicitée | **Publication directe pour les publicateurs sur liste blanche** (décision du 2026-12-06), documentée dans le README |
+| Utilisateur non autorisé ne peut pas publier | RLS `job_offers_insert_authorized` ; refus `42501` traduit en message dédié ; pgTAP couvre membre dont le droit est retiré, profil incomplet, profil désactivé, usurpation d’auteur et anonyme |
+| Politique directe ou avec validation explicitée | **Publication directe ouverte à tous les inscrits** (décision du 2026-12-08, qui remplace la liste blanche du 2026-12-06), documentée dans le README |
 
 ### Hors périmètre
 
 - Consultation du Job Board : F-009 (#17), qui lit `job_offers` via `job_offers_read_active`.
 - Correction, fermeture, retrait et expiration : F-011 (#23). Aucun droit `UPDATE`/`DELETE` client.
-- Écran d’administration de la liste blanche et demande d’autorisation en ligne : non demandés ; la liste se gère en SQL.
+- Écran d’administration du droit de publier : non demandé ; le retrait se fait en SQL.
 
 ## 2. Parcours
 
@@ -45,7 +45,7 @@ Permettre aux membres Mongulu et entreprises partenaires autorisés de publier u
 
 ## 3. Données et sécurité
 
-- `profiles.can_publish_jobs boolean NOT NULL DEFAULT false`, hors des droits `UPDATE` du rôle `authenticated`.
+- `profiles.can_publish_jobs boolean NOT NULL DEFAULT true`, hors des droits `UPDATE` du rôle `authenticated`.
 - `private.can_publish_job_offers()` (SECURITY INVOKER) lit la ligne du profil courant, visible grâce à `profiles_read_own`.
 - `job_offers` : droits `INSERT` limités aux colonnes saisies ; lecture par deux politiques nommées et séparées (`job_offers_read_active`, `job_offers_read_own`) pour permettre plus tard une lecture anonyme si le Job Board devient public.
 - Aucun endpoint Nitro : l’insertion passe par le client Supabase de la SPA, sous RLS, comme `complete_profile` (F-003). Aucun secret n’est requis.
@@ -56,6 +56,6 @@ Permettre aux membres Mongulu et entreprises partenaires autorisés de publier u
 
 | Niveau | Fichier | Couverture |
 | --- | --- | --- |
-| Base (pgTAP) | `supabase/tests/job_offers.test.sql` | Droits, publication autorisée, contraintes, refus (hors liste, incomplet, désactivé, usurpation, anonyme), visibilité active/fermée |
+| Base (pgTAP) | `supabase/tests/job_offers.test.sql` | Droits, publication autorisée, contraintes, refus (droit retiré, incomplet, désactivé, usurpation, anonyme), visibilité active/fermée |
 | Unitaire | `tests/unit/job-offers.test.ts` | Validation par champ, nettoyage des valeurs envoyées, traduction des erreurs |
 | Stories | `apps/plateforme/stories/jobs/JobOfferForm.stories.ts` | Vide, saisie et envoi, lien invalide (focus), publication en cours, erreur serveur, contenus longs ; a11y axe |
