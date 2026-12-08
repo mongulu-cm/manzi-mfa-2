@@ -15,7 +15,8 @@ CREATE TABLE "public"."job_offers" (
   CONSTRAINT "job_offers_apply_channel" CHECK ((num_nonnulls(apply_url, apply_email) >= 1)),
   CONSTRAINT "job_offers_apply_email_check"
     CHECK (((apply_email IS NULL) OR ((char_length(apply_email) <= 254) AND (apply_email ~* '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$'::text)))),
-  CONSTRAINT "job_offers_apply_url_check" CHECK (((apply_url IS NULL) OR ((char_length(apply_url) <= 500) AND (apply_url ~ '^https://[^/@[:space:]]+(/[^[:space:]]*)?$'::text)))),
+  CONSTRAINT "job_offers_apply_url_check"
+    CHECK (((apply_url IS NULL) OR ((char_length(apply_url) <= 500) AND (apply_url ~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$'::text)))),
   CONSTRAINT "job_offers_pkey" PRIMARY KEY (id),
   CONSTRAINT "job_offers_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'closed'::text, 'withdrawn'::text]))),
   CONSTRAINT "job_offers_type_check" CHECK ((type = ANY (ARRAY['emploi'::text, 'stage'::text, 'alternance'::text]))),
@@ -28,7 +29,7 @@ ALTER TABLE "public"."job_offers"
 REVOKE ALL ON TABLE "public"."job_offers" FROM "anon";
 
 ALTER TABLE "public"."profiles"
-  ADD COLUMN "can_publish_jobs" boolean NOT NULL DEFAULT false;
+  ADD COLUMN "can_publish_jobs" boolean NOT NULL DEFAULT true;
 
 CREATE OR REPLACE FUNCTION private.can_publish_job_offers()
   RETURNS boolean
@@ -52,7 +53,7 @@ CREATE OR REPLACE FUNCTION private.valid_job_text (
   IMMUTABLE
   SET search_path TO ''
 RETURN ((VALUE IS NOT NULL) AND (VALUE = btrim(VALUE, ' 	
-'::text)) AND ((char_length(VALUE) >= min_length) AND (char_length(VALUE) <= max_length)));
+'::text)) AND ((char_length(VALUE) >= min_length) AND (char_length(VALUE) <= max_length)) AND (VALUE !~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]'::text));
 
 CREATE INDEX idx_job_offers_active ON public.job_offers USING btree (created_at DESC)
   WHERE (status = 'active'::text);
@@ -104,6 +105,10 @@ GRANT INSERT ("company") ON TABLE "public"."job_offers" TO "authenticated";
 REVOKE ALL ("description") ON TABLE "public"."job_offers" FROM "authenticated";
 
 GRANT INSERT ("description") ON TABLE "public"."job_offers" TO "authenticated";
+
+REVOKE ALL ("id") ON TABLE "public"."job_offers" FROM "authenticated";
+
+GRANT INSERT ("id") ON TABLE "public"."job_offers" TO "authenticated";
 
 REVOKE ALL ("location") ON TABLE "public"."job_offers" FROM "authenticated";
 
