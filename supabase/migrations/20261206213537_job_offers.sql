@@ -29,7 +29,7 @@ ALTER TABLE "public"."job_offers"
 REVOKE ALL ON TABLE "public"."job_offers" FROM "anon";
 
 ALTER TABLE "public"."profiles"
-  ADD COLUMN "can_publish_jobs" boolean NOT NULL DEFAULT false;
+  ADD COLUMN "can_publish_jobs" boolean NOT NULL DEFAULT true;
 
 CREATE OR REPLACE FUNCTION private.can_publish_job_offers()
   RETURNS boolean

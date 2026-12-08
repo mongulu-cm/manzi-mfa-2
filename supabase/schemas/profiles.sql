@@ -45,8 +45,8 @@ CREATE TABLE public.profiles (
   resume_url text CHECK (resume_url IS NULL OR char_length(resume_url) <= 500),
   is_onboarded boolean NOT NULL DEFAULT false,
   is_active boolean NOT NULL DEFAULT true,
-  -- Liste blanche des publicateurs d'offres (F-010) : activée par un administrateur, jamais par le client.
-  can_publish_jobs boolean NOT NULL DEFAULT false,
+  -- Droit de publier des offres (F-010) : accordé à l'inscription, retiré par un administrateur, jamais modifié par le client.
+  can_publish_jobs boolean NOT NULL DEFAULT true,
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT profiles_display_name_check CHECK (display_name IS NULL OR char_length(display_name) <= 80),
   -- L’import termine le profil même si certaines données publiques manquent.
