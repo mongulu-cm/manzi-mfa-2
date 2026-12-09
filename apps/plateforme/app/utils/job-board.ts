@@ -7,6 +7,14 @@ import { APPLY_EMAIL_RE, JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType
 export const JOB_BOARD_COLUMNS = 'id, type, title, company, location, description, apply_url, apply_email, created_at'
 
 export type JobOffer = Pick<JobOfferRecord, 'id' | 'type' | 'title' | 'company' | 'location' | 'description' | 'apply_url' | 'apply_email' | 'created_at'>
+// Le détail lit aussi l'auteur, jamais affiché : il sert seulement à proposer la suppression à l'auteur.
+export const JOB_OFFER_DETAIL_COLUMNS = `${JOB_BOARD_COLUMNS}, author_id`
+export type JobOfferDetail = JobOffer & Pick<JobOfferRecord, 'author_id'>
+
+/** Seul l'auteur d'une offre peut la supprimer (décision de Franck, 2026-12-09) ; la RLS décide. */
+export function isJobOfferAuthor(offer: JobOfferDetail | null, userId: string | null | undefined): boolean {
+  return Boolean(offer && userId && offer.author_id === userId)
+}
 
 export interface ApplyAction {
   href: string
@@ -83,12 +91,12 @@ export async function loadJobOffers(client: SupabaseClient | null, type: JobOffe
 }
 
 /** Une offre active, ou null si elle est introuvable, fermée ou retirée. */
-export async function loadJobOffer(client: SupabaseClient | null, id: string): Promise<JobOffer | null> {
+export async function loadJobOffer(client: SupabaseClient | null, id: string): Promise<JobOfferDetail | null> {
   if (!client) throw new Error('job_offer_unavailable')
   // Un identifiant mal formé ne peut désigner aucune offre : inutile d'interroger la base.
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
-  const { data, error } = await client.from('job_offers').select(JOB_BOARD_COLUMNS)
+  const { data, error } = await client.from('job_offers').select(JOB_OFFER_DETAIL_COLUMNS)
     .eq('id', id).eq('status', 'active').maybeSingle()
   if (error) throw new Error('job_offer_unavailable')
-  return (data as JobOffer | null) ?? null
+  return (data as JobOfferDetail | null) ?? null
 }

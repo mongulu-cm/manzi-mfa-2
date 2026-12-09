@@ -92,11 +92,13 @@ const jobOffers = [
     id: '8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11', type: 'emploi', title: 'Développeuse back-end Node.js',
     company: 'Entreprise Exemple', location: 'Douala', description: 'Équipe produit, stack Node.js et PostgreSQL.',
     apply_url: 'https://jobs.example.invalid/backend', apply_email: null, created_at: '2026-12-01T09:00:00Z',
+    author_id: 'a0000000-0000-0000-0000-000000000001',
   },
   {
     id: '2c9b6a1e-0d5f-4f3a-9b7e-3a1c2d4e5f60', type: 'stage', title: 'Stage DevOps de six mois',
     company: 'Startup Exemple', location: 'Yaoundé', description: 'Automatisation des déploiements et supervision.',
     apply_url: null, apply_email: 'stages@example.invalid', created_at: '2026-11-28T09:00:00Z',
+    author_id: 'a0000000-0000-0000-0000-000000000002',
   },
 ]
 function authSession(user = authUser) {
@@ -155,7 +157,7 @@ async function mockAuth(page, options = {}) {
       '/rest/v1/job_offers': async () => {
         calls.jobOffers.push(url.search)
         if (route.request().method() === 'DELETE') {
-          // Suppression par un mentor (F-010) : la RLS décide, le mock renvoie la ligne supprimée.
+          // Suppression par l'auteur (F-010) : la RLS décide, le mock renvoie la ligne supprimée.
           calls.deletions = [...(calls.deletions ?? []), url.searchParams.get('id')]
           await route.fulfill({ json: [{ id: url.searchParams.get('id')?.replace(/^eq\./, '') }] })
           return
@@ -196,12 +198,12 @@ async function mockAuth(page, options = {}) {
   return calls
 }
 
-test('F-009 : un mentor supprime une offre du Job Board après confirmation', async () => {
+test('F-009 : l’auteur supprime son offre du Job Board après confirmation', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   try {
-    const calls = await mockAuth(page, { savedProfile: { is_active: true } })
+    const calls = await mockAuth(page)
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
     await page.waitForURL(`${appUrl}/`)
@@ -437,7 +439,7 @@ test('F-009 : le Job Board est réservé aux membres et mène à la candidature'
     await page.getByRole('heading', { level: 1, name: 'Stage DevOps de six mois' }).waitFor()
     const apply = page.getByRole('link', { name: 'Candidater par email à stages@example.invalid' })
     assert.equal(await apply.getAttribute('href'), 'mailto:stages@example.invalid')
-    // Profil sans is_active : pas de modération affichée.
+    // Offre publiée par un autre membre : pas de suppression proposée.
     assert.equal(await page.getByRole('button', { name: 'Supprimer l’offre' }).count(), 0)
     await assertNoOverflowOrSeriousViolation(page)
 
