@@ -1,8 +1,7 @@
 -- F-010 — Offres communautaires (emploi, stage, alternance).
 -- Politique retenue : tout profil complet et actif publie (profiles.can_publish_jobs, vrai par défaut,
--- qu'un administrateur peut retirer en base). Une offre est soumise « en attente » (pending) et n'apparaît
--- sur le Job Board qu'après validation par un mentor, qui ne valide pas ses propres offres.
--- Seul un mentor supprime une offre (refus d'une offre en attente ou retrait d'une offre publiée).
+-- qu'un administrateur peut retirer en base). Une offre valide est active dès sa publication, sans validation
+-- (décision du 2026-12-09) ; seul son auteur la supprime.
 
 -- Le texte libre ne doit contenir ni caractère de contrôle (hormis tabulation et retours à la ligne)
 -- ni espaces de bord, et respecter ses bornes.
@@ -29,10 +28,7 @@ CREATE TABLE public.job_offers (
   description text NOT NULL CHECK (private.valid_job_text(description, 30, 5000)),
   apply_url text CHECK (apply_url IS NULL OR (char_length(apply_url) <= 500 AND apply_url ~* '^https://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]{1,5})?([/?#][^[:space:]]*)?$')),
   apply_email text CHECK (apply_email IS NULL OR (char_length(apply_email) <= 254 AND apply_email ~* '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$')),
-  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'closed', 'withdrawn')),
-  -- Mentor ayant validé l'offre et date de validation, fixés par la base.
-  reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
-  reviewed_at timestamptz,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed', 'withdrawn')),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   -- Une offre doit indiquer comment candidater.
@@ -41,8 +37,6 @@ CREATE TABLE public.job_offers (
 
 CREATE INDEX idx_job_offers_active ON public.job_offers (created_at DESC) WHERE status = 'active';
 CREATE INDEX idx_job_offers_author ON public.job_offers (author_id);
-CREATE INDEX idx_job_offers_pending ON public.job_offers (created_at) WHERE status = 'pending';
-CREATE INDEX idx_job_offers_reviewed_by ON public.job_offers (reviewed_by);
 
 ALTER TABLE public.job_offers ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.job_offers FROM PUBLIC, anon, authenticated;
@@ -50,8 +44,7 @@ GRANT SELECT ON TABLE public.job_offers TO authenticated;
 -- Ni author_id, ni status, ni les dates : la base les fixe à la publication.
 -- L'identifiant peut venir du client pour rendre une nouvelle tentative idempotente.
 GRANT INSERT (id, type, title, company, location, description, apply_url, apply_email) ON TABLE public.job_offers TO authenticated;
--- Validation (pending → active) et suppression : réservées aux mentors par la RLS ci-dessous.
-GRANT UPDATE (status) ON TABLE public.job_offers TO authenticated;
+-- Suppression : réservée à l'auteur par la RLS ci-dessous. Aucune modification cliente avant F-011.
 GRANT DELETE ON TABLE public.job_offers TO authenticated;
 GRANT ALL ON TABLE public.job_offers TO service_role;
 
@@ -72,27 +65,11 @@ $$;
 REVOKE ALL ON FUNCTION private.can_publish_job_offers() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.can_publish_job_offers() TO authenticated, service_role;
 
--- Modérateur : mentor au profil complet et actif.
-CREATE FUNCTION private.can_review_job_offers()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY INVOKER
-SET search_path = ''
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.profiles AS p
-    WHERE p.id = (SELECT auth.uid()) AND p.role = 'mentor' AND p.is_active AND p.is_onboarded
-  );
-$$;
-REVOKE ALL ON FUNCTION private.can_review_job_offers() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.can_review_job_offers() TO authenticated, service_role;
-
 CREATE POLICY job_offers_insert_authorized ON public.job_offers
   FOR INSERT TO authenticated
   WITH CHECK (
     author_id = (SELECT auth.uid())
-    AND status = 'pending'
+    AND status = 'active'
     AND (SELECT private.can_publish_job_offers())
   );
 
@@ -106,42 +83,10 @@ CREATE POLICY job_offers_read_own ON public.job_offers
   FOR SELECT TO authenticated
   USING (author_id = (SELECT auth.uid()));
 
--- Les mentors voient la file des offres à valider.
-CREATE POLICY job_offers_read_pending_for_reviewers ON public.job_offers
-  FOR SELECT TO authenticated
-  USING (status = 'pending' AND (SELECT private.can_review_job_offers()));
-
--- Validation : un mentor passe une offre en attente d'un autre membre à « active ».
-CREATE POLICY job_offers_review ON public.job_offers
-  FOR UPDATE TO authenticated
-  USING (status = 'pending' AND author_id <> (SELECT auth.uid()) AND (SELECT private.can_review_job_offers()))
-  WITH CHECK (status = 'active' AND author_id <> (SELECT auth.uid()) AND (SELECT private.can_review_job_offers()));
-
--- Suppression : un mentor supprime une offre qu'il voit (en attente, active ou la sienne).
-CREATE POLICY job_offers_delete_by_reviewer ON public.job_offers
+-- L'auteur supprime ses propres offres ; personne d'autre côté client.
+CREATE POLICY job_offers_delete_own ON public.job_offers
   FOR DELETE TO authenticated
-  USING ((SELECT private.can_review_job_offers()));
-
--- Trace de validation : le mentor et la date sont fixés par la base, pas par le client.
-CREATE FUNCTION private.stamp_job_offer_review()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $$
-BEGIN
-  IF OLD.status = 'pending' AND NEW.status = 'active' THEN
-    NEW.reviewed_by := (SELECT auth.uid());
-    NEW.reviewed_at := now();
-  END IF;
-  RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION private.stamp_job_offer_review() FROM PUBLIC, anon, authenticated;
-
-CREATE TRIGGER tr_job_offers_stamp_review
-  BEFORE UPDATE OF status ON public.job_offers
-  FOR EACH ROW
-  EXECUTE FUNCTION private.stamp_job_offer_review();
+  USING (author_id = (SELECT auth.uid()));
 
 CREATE TRIGGER tr_job_offers_set_updated_at
   BEFORE UPDATE ON public.job_offers

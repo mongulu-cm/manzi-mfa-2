@@ -2,7 +2,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA extensions TO anon, authenticated;
 SET search_path = public, extensions;
-SELECT plan(50);
+SELECT plan(40);
 
 -- Publicateur autorisé, membre dont le droit a été retiré, publicateur au profil incomplet et publicateur désactivé.
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -32,16 +32,15 @@ $$);
 SELECT ok(NOT has_column_privilege('authenticated', 'public.profiles', 'can_publish_jobs', 'UPDATE'), 'Le droit de publier n’est pas modifiable par le client');
 SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'author_id', 'INSERT'), 'L’auteur n’est pas choisi par le client');
 SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'status', 'INSERT'), 'L’état n’est pas choisi par le client');
-SELECT ok(has_column_privilege('authenticated', 'public.job_offers', 'status', 'UPDATE'), 'L’état est modifiable sous RLS (validation par un mentor)');
-SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'title', 'UPDATE'), 'Le contenu d’une offre n’est pas modifiable par le client');
-SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'reviewed_by', 'UPDATE'), 'Le mentor validateur n’est pas choisi par le client');
+SELECT ok(NOT has_table_privilege('authenticated', 'public.job_offers', 'UPDATE'), 'Aucune modification cliente avant F-011');
+SELECT ok(NOT has_column_privilege('authenticated', 'public.job_offers', 'status', 'UPDATE'), 'L’état n’est pas modifiable par le client');
 SELECT ok(NOT has_table_privilege('anon', 'public.job_offers', 'SELECT'), 'Aucune lecture anonyme');
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
 SELECT lives_ok((SELECT body FROM offer_sql WHERE name = 'valid'), 'Un publicateur autorisé publie une offre valide');
 SELECT is((SELECT author_id FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'e0000000-0000-0000-0000-000000000001'::uuid, 'L’offre est rattachée à son auteur');
-SELECT is((SELECT status FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'pending', 'L’offre est en attente de validation à sa publication');
+SELECT is((SELECT status FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'active', 'L’offre est active dès sa publication');
 SELECT lives_ok($$INSERT INTO public.job_offers (type, title, company, location, description, apply_email)
   VALUES ('stage', 'Stage data', 'Mongulu', 'Yaoundé', 'Stage de six mois en analyse de données produit.', 'jobs@example.com')$$, 'Une candidature par email suffit');
 
@@ -71,37 +70,27 @@ SELECT throws_ok($$INSERT INTO public.job_offers (type, title, company, location
   VALUES ('emploi', 'Usurpation', 'Mongulu', 'Douala', 'Publier au nom d’un autre membre est interdit.', 'https://example.com', 'e0000000-0000-0000-0000-000000000002')$$, '42501', NULL, 'Publication au nom d’un autre refusée');
 SELECT throws_ok($$UPDATE public.profiles SET can_publish_jobs = true WHERE id = (SELECT auth.uid())$$, '42501', NULL, 'Un membre ne s’accorde pas le droit de publier');
 
--- Un mentor ne valide pas ses propres offres : la ligne n'est pas modifiable.
-SELECT lives_ok($$UPDATE public.job_offers SET status = 'active' WHERE title = 'Développeur·se Vue.js'$$, 'Une auto-validation n’échoue pas bruyamment');
-SELECT is((SELECT status FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'pending', 'Un mentor ne valide pas sa propre offre');
-
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000002', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un membre dont le droit a été retiré ne publie pas');
-SELECT is((SELECT count(*)::integer FROM public.job_offers WHERE status = 'pending'), 4, 'Un mentor voit les offres en attente des autres');
-SELECT lives_ok($$UPDATE public.job_offers SET status = 'active' WHERE title IN ('Développeur·se Vue.js', 'Lien avec requête')$$, 'Un mentor valide des offres en attente');
-SELECT is((SELECT count(*)::integer FROM public.job_offers WHERE status = 'active' AND reviewed_by = 'e0000000-0000-0000-0000-000000000002' AND reviewed_at IS NOT NULL), 2, 'La validation enregistre le mentor et la date');
-SELECT throws_ok($$UPDATE public.job_offers SET status = 'closed' WHERE title = 'vendeur v'$$, '42501', NULL, 'Un mentor ne peut que passer une offre à active');
-SELECT throws_ok($$UPDATE public.job_offers SET title = 'Autre titre' WHERE title = 'vendeur v'$$, '42501', NULL, 'Un mentor ne modifie pas le contenu d’une offre');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'Un membre lit les offres actives');
+SELECT throws_ok($$UPDATE public.job_offers SET status = 'closed' WHERE title = 'vendeur v'$$, '42501', NULL, 'Un membre ne modifie pas l’offre d’un autre');
 
+-- Seul l'auteur supprime une offre, mentor compris.
+SELECT lives_ok($$DELETE FROM public.job_offers WHERE title = 'vendeur v'$$, 'La suppression de l’offre d’un autre n’échoue pas bruyamment');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000005', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Un mentoré ne voit que les offres validées');
-SELECT lives_ok($$UPDATE public.job_offers SET status = 'active' WHERE title = 'vendeur v'$$, 'La validation par un mentoré n’échoue pas bruyamment');
-SELECT lives_ok($$DELETE FROM public.job_offers WHERE title = 'Lien avec requête'$$, 'La suppression par un mentoré n’échoue pas bruyamment');
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Un mentoré ne valide ni ne supprime une offre');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'Un mentoré lit les offres actives');
+SELECT lives_ok($$DELETE FROM public.job_offers$$, 'La suppression par un autre membre n’échoue pas bruyamment');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 4, 'Ni un mentor ni un autre membre ne supprime l’offre d’un autre');
 
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers WHERE status = 'pending'), 2, 'L’auteur voit ses offres encore en attente');
-SELECT lives_ok($$DELETE FROM public.job_offers WHERE title = 'vendeur v'$$, 'Un mentor refuse une offre en attente en la supprimant');
-SELECT lives_ok($$DELETE FROM public.job_offers WHERE title = 'Lien avec requête'$$, 'Un mentor supprime une offre publiée');
+SELECT lives_ok($$DELETE FROM public.job_offers WHERE title IN ('vendeur v', 'Lien avec requête')$$, 'L’auteur supprime ses offres');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'Les offres supprimées par leur auteur ont disparu');
 
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000003', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil incomplet ne publie pas');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000004', true);
 SELECT throws_ok((SELECT body FROM offer_sql WHERE name = 'valid'), '42501', NULL, 'Un profil désactivé ne publie pas');
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 1, 'Un mentor désactivé ne voit pas la file d’attente');
-SELECT lives_ok($$DELETE FROM public.job_offers$$, 'La suppression par un mentor désactivé n’échoue pas bruyamment');
 RESET ROLE;
-SELECT is((SELECT array_agg(title ORDER BY title) FROM public.job_offers), ARRAY['Développeur·se Vue.js', 'Stage data'], 'Seules les offres supprimées par un mentor actif ont disparu');
 
 -- Une offre fermée disparaît du Job Board mais reste visible par son auteur.
 ALTER TABLE public.job_offers DISABLE TRIGGER tr_job_offers_set_updated_at;
@@ -111,7 +100,7 @@ UPDATE public.job_offers SET status = 'closed' WHERE title = 'Développeur·se V
 SELECT ok((SELECT updated_at > '2000-01-01T00:00:00Z' FROM public.job_offers WHERE title = 'Développeur·se Vue.js'), 'La date de mise à jour est renouvelée par le trigger');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000005', true);
-SELECT is((SELECT count(*)::integer FROM public.job_offers), 0, 'Une offre fermée n’est plus lue par les autres');
+SELECT is((SELECT count(*)::integer FROM public.job_offers), 1, 'Une offre fermée n’est plus lue par les autres');
 SELECT set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000001', true);
 SELECT is((SELECT count(*)::integer FROM public.job_offers), 2, 'L’auteur retrouve ses offres fermées');
 RESET ROLE;
