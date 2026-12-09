@@ -182,8 +182,8 @@ function focusFirstError(event: FormErrorEvent) {
       color="neutral"
       variant="outline"
       icon="i-lucide-shield-check"
-      title="Votre offre sera visible sur le Job Board après validation par un mentor."
-      description="Un mentor de la communauté relit chaque offre avant sa mise en ligne."
+      title="Votre offre est visible par les membres dès sa publication."
+      description="Vous pourrez la supprimer à tout moment."
     />
     <UAlert
       v-if="error"

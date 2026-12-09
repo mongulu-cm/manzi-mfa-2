@@ -8,7 +8,7 @@ export const JOB_OFFER_TYPES = [
 ] as const
 
 export type JobOfferType = typeof JOB_OFFER_TYPES[number]['value']
-export type JobOfferStatus = 'pending' | 'active' | 'closed' | 'withdrawn'
+export type JobOfferStatus = 'active' | 'closed' | 'withdrawn'
 
 export interface JobOfferInput {
   type: JobOfferType | null
@@ -31,8 +31,6 @@ export interface JobOfferRecord {
   apply_url: string | null
   apply_email: string | null
   status: JobOfferStatus
-  reviewed_by: string | null
-  reviewed_at: string | null
   created_at: string
   updated_at: string
 }
@@ -83,11 +81,6 @@ const within = (value: string, [min, max]: readonly [number, number]) => length(
 /** Publicateur autorisé : mêmes conditions que private.can_publish_job_offers(). */
 export function canPublishJobOffers(profile: { is_onboarded: boolean, is_active?: boolean, can_publish_jobs?: boolean } | null | undefined): boolean {
   return Boolean(profile?.is_onboarded && profile.is_active && profile.can_publish_jobs)
-}
-
-/** Modérateur : mêmes conditions que private.can_review_job_offers(). */
-export function canReviewJobOffers(profile: { is_onboarded: boolean, is_active?: boolean, role?: string | null } | null | undefined): boolean {
-  return Boolean(profile?.is_onboarded && profile.is_active && profile.role === 'mentor')
 }
 
 /** Erreurs par champ ; les valeurs saisies ne sont jamais reprises dans les messages. */
@@ -165,40 +158,20 @@ export async function publishJobOffer(client: SupabaseClient | null, input: JobO
   }
 }
 
-// Validation par un mentor : une offre « pending » n'apparaît sur le Job Board qu'une fois « active ».
-export type JobOfferReviewAction = 'approve' | 'delete'
-export type JobOfferReviewErrorCode = 'forbidden' | 'unavailable'
-export type JobOfferReviewResult = { ok: true } | { ok: false, code: JobOfferReviewErrorCode }
+// Suppression : la RLS (job_offers_delete_own) la réserve à l'auteur de l'offre.
+export type JobOfferDeleteErrorCode = 'forbidden' | 'unavailable'
+export type JobOfferDeleteResult = { ok: true } | { ok: false, code: JobOfferDeleteErrorCode }
 
-export const jobOfferReviewMessages: Record<JobOfferReviewErrorCode, string> = {
-  forbidden: 'Cette offre ne peut plus être traitée : elle a peut-être déjà été validée ou supprimée par un autre mentor.',
-  unavailable: 'L’action n’a pas abouti. Vérifiez votre connexion et réessayez.',
+export const jobOfferDeleteMessages: Record<JobOfferDeleteErrorCode, string> = {
+  forbidden: 'Cette offre ne peut pas être supprimée : seul son auteur peut le faire, ou elle a déjà été supprimée.',
+  unavailable: 'L’offre n’a pas été supprimée. Vérifiez votre connexion et réessayez.',
 }
 
-/** File d'attente du mentor, plus anciennes d'abord ; null si la lecture échoue. */
-export async function listPendingJobOffers(client: SupabaseClient | null): Promise<JobOfferRecord[] | null> {
-  if (!client) return null
-  try {
-    const { data, error } = await client.from('job_offers').select().eq('status', 'pending').order('created_at', { ascending: true })
-    return error || !data ? null : data as JobOfferRecord[]
-  }
-  catch {
-    return null
-  }
-}
-
-/**
- * Valide ou supprime une offre ; la RLS seule décide.
- * Aucune ligne touchée : offre déjà traitée, propre offre du mentor ou droit retiré.
- */
-export async function reviewJobOffer(client: SupabaseClient | null, id: string, action: JobOfferReviewAction): Promise<JobOfferReviewResult> {
+/** Supprime une offre de l'utilisateur connecté ; aucune ligne touchée : offre d'un autre ou déjà supprimée. */
+export async function deleteOwnJobOffer(client: SupabaseClient | null, id: string): Promise<JobOfferDeleteResult> {
   if (!client) return { ok: false, code: 'unavailable' }
   try {
-    const table = client.from('job_offers')
-    const query = action === 'approve'
-      ? table.update({ status: 'active' }).eq('id', id).eq('status', 'pending')
-      : table.delete().eq('id', id)
-    const { data, error } = await query.select('id')
+    const { data, error } = await client.from('job_offers').delete().eq('id', id).select('id')
     if (error) return { ok: false, code: error.code === '42501' ? 'forbidden' : 'unavailable' }
     return data?.length ? { ok: true } : { ok: false, code: 'forbidden' }
   }
