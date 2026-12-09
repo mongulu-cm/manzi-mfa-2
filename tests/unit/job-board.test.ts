@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  JOB_BOARD_COLUMNS, applyAction, publishedAgo, publishedDate, isJobOfferType, jobOfferTypeLabel,
+  JOB_BOARD_COLUMNS, JOB_OFFER_DETAIL_COLUMNS, applyAction, isJobOfferAuthor, publishedAgo, publishedDate, isJobOfferType, jobOfferTypeLabel,
   loadJobOffer, loadJobOffers, parseTypeFilter,
 } from '../../apps/plateforme/app/utils/job-board'
 
@@ -114,8 +114,19 @@ describe('chargement des offres', () => {
   it('charge une offre active par identifiant', async () => {
     const { client, calls } = fakeClient({ data: offer, error: null })
     await expect(loadJobOffer(client, ID)).resolves.toEqual(offer)
+    expect(calls).toContainEqual(['select', JOB_OFFER_DETAIL_COLUMNS])
     expect(calls).toContainEqual(['eq', 'id', ID])
     expect(calls).toContainEqual(['eq', 'status', 'active'])
+  })
+
+  it('reconnaît l’auteur de l’offre, et lui seul', () => {
+    const detail = { ...offer, author_id: 'auteur' }
+    expect(JOB_BOARD_COLUMNS).not.toContain('author_id')
+    expect(JOB_OFFER_DETAIL_COLUMNS).toContain('author_id')
+    expect(isJobOfferAuthor(detail, 'auteur')).toBe(true)
+    expect(isJobOfferAuthor(detail, 'autre')).toBe(false)
+    expect(isJobOfferAuthor(detail, null)).toBe(false)
+    expect(isJobOfferAuthor(null, 'auteur')).toBe(false)
   })
 
   it('renvoie null pour une offre absente ou un identifiant mal formé', async () => {

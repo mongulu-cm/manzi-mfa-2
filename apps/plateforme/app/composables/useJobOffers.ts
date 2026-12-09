@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/nuxt'
-import { loadJobOffer, loadJobOffers, type JobOffer } from '../utils/job-board'
+import { loadJobOffer, loadJobOffers, type JobOffer, type JobOfferDetail } from '../utils/job-board'
 import type { JobOfferType } from '../utils/job-offers'
 
 type Status = 'loading' | 'ready' | 'error'
@@ -32,7 +32,7 @@ export function useJobOffers() {
 
 /** Détail d'une offre active ; null si elle n'est plus disponible. */
 export function useJobOffer() {
-  const offer = ref<JobOffer | null>(null)
+  const offer = ref<JobOfferDetail | null>(null)
   const status = ref<Status>('loading')
   let requestId = 0
 

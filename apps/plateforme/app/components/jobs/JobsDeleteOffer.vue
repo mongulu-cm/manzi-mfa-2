@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Suppression d'une offre publiée, réservée aux mentors (RLS de F-010), avec confirmation explicite.
+// Suppression d'une offre par son auteur (RLS de F-010), avec confirmation explicite.
 const props = defineProps<{
   title: string
   busy?: boolean
@@ -36,18 +36,18 @@ watch(() => props.error, (error) => {
 <template>
   <section
     ref="section"
-    aria-labelledby="job-offer-moderation"
+    aria-labelledby="job-offer-owner"
     class="space-y-3 rounded-2xl border border-[#D9D9D9] bg-white p-5"
   >
     <h2
-      id="job-offer-moderation"
+      id="job-offer-owner"
       tabindex="-1"
       class="m-0 font-display text-xl font-bold"
     >
-      Modération
+      Votre offre
     </h2>
     <p class="m-0 text-sm text-muted">
-      En tant que mentor, vous pouvez retirer une offre du Job Board. La suppression est définitive.
+      Vous avez publié cette offre. Vous pouvez la retirer du Job Board ; la suppression est définitive.
     </p>
     <UAlert
       v-if="error"
