@@ -18,7 +18,7 @@ export const Confirmation: Story = {
     await expect(args.onDelete).not.toHaveBeenCalled()
     await userEvent.click(canvas.getByRole('button', { name: 'Oui, supprimer' }))
     await expect(args.onDelete).toHaveBeenCalledOnce()
-    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Modération' })).toHaveFocus())
+    await waitFor(() => expect(canvas.getByRole('heading', { name: 'Votre offre' })).toHaveFocus())
   },
 }
 export const Annulation: Story = {
