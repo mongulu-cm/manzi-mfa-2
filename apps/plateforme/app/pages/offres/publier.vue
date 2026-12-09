@@ -78,8 +78,8 @@ async function publishAnother() {
           color="success"
           variant="soft"
           icon="i-lucide-circle-check"
-          title="Votre offre est envoyée."
-          :description="`« ${published.title} » chez ${published.company} sera visible par les membres dès qu’un mentor l’aura validée.`"
+          title="Votre offre est publiée."
+          :description="`« ${published.title} » chez ${published.company} est maintenant visible par les membres.`"
         />
         <div class="flex flex-col gap-3 sm:flex-row">
           <UButton
