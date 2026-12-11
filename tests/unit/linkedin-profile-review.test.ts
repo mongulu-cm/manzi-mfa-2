@@ -262,6 +262,7 @@ describe('confirmation de l’import LinkedIn', () => {
   })
 
   it('signale une panne du service d’authentification sans exposer de détails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.mocked(createSupabaseContext).mockResolvedValueOnce({
       data: null,
       error: new AuthError('private auth details', 'JWKS_FETCH_FAILED', 500),
@@ -270,6 +271,7 @@ describe('confirmation de l’import LinkedIn', () => {
       statusCode: 503,
       statusMessage: 'LinkedIn import unavailable',
     })
+    expect(warn).toHaveBeenCalledExactlyOnceWith({ event: 'linkedin_import_auth_unavailable', status: 500 })
     expect(rpc).not.toHaveBeenCalled()
   })
 

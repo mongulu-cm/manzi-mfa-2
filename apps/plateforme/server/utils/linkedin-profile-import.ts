@@ -23,7 +23,11 @@ export async function requireLinkedInImportUser(event: ImportEvent) {
       secretKeys: { default: secret },
     },
   })
-  if ((error?.status ?? 0) >= 500) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
+  const status = error?.status ?? 0
+  if (status >= 500) {
+    console.warn({ event: 'linkedin_import_auth_unavailable', status })
+    throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
+  }
   if (!context?.userClaims?.id) throw createError({ statusCode: 401, statusMessage: 'Authentication required' })
   return { context, profileId: context.userClaims.id, secret }
 }
