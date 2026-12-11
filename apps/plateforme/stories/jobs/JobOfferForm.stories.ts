@@ -47,11 +47,20 @@ export const Empty: Story = {
 
 export const FillAndSubmit: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('radio', { name: /Stage/ }))
+    const group = canvas.getByRole('radiogroup', { name: 'Type de contrat' })
+    const stage = canvas.getByRole('radio', { name: 'Stage' })
+    const target = stage.closest('label')!
+    await expect(group).toContainElement(stage)
+    await expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
+    await expect(target.getBoundingClientRect().width).toBeGreaterThanOrEqual(44)
+    await userEvent.click(target)
+    await expect(stage).toBeChecked()
+    const description = canvas.getByRole('textbox', { name: /Description du poste/ })
+    await expect(description).toHaveAccessibleDescription(/30 à 5\s000 caractères/)
     await userEvent.type(canvas.getByRole('textbox', { name: /Titre du poste/ }), 'Stage Data Analyst')
     await userEvent.type(canvas.getByRole('textbox', { name: /Nom de l’entreprise/ }), 'Mongulu')
     await userEvent.type(canvas.getByRole('textbox', { name: /Ville \/ Pays/ }), 'Yaoundé')
-    await userEvent.type(canvas.getByRole('textbox', { name: /Description du poste/ }), 'Stage de six mois en analyse de données produit.')
+    await userEvent.type(description, 'Stage de six mois en analyse de données produit.')
     await userEvent.type(canvas.getByRole('textbox', { name: /Adresse e-mail de candidature/ }), 'jobs@example.com')
     await userEvent.click(canvas.getByRole('button', { name: 'Publier l’offre' }))
     await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(1))
@@ -79,7 +88,7 @@ export const Publishing: Story = {
 export const ServerError: Story = {
   args: { modelValue: filled, error: jobOfferPublishMessages.unavailable },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('alert')).toHaveTextContent(/n’a pas été publiée/)
+    await expect(canvas.getByRole('alert')).toHaveTextContent(/n’a pas pu être confirmée/)
     await expect(canvas.getByRole('textbox', { name: /Titre du poste/ })).toHaveValue(filled.title)
   },
 }

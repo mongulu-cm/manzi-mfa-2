@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
 import { expect, fn } from 'storybook/test'
 import JobsOfferList from '../../app/components/jobs/JobsOfferList.vue'
-import { jobOffers } from './fixtures'
+import { jobOffers, longCompanyOffer, ownJobOffers } from './fixtures'
 
 const meta = {
   title: 'Plateforme/Offres/Liste',
@@ -24,6 +24,31 @@ export const FiltreStage: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-pressed', 'true')
     await expect(canvas.getAllByRole('listitem')).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: /Voir l’offre/ })).toHaveAttribute('href', `/offres/${jobOffers[1]!.id}?type=stage`)
+  },
+}
+export const MesOffres: Story = {
+  args: { own: true, canPublish: true, offers: ownJobOffers },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Mes offres' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Publier une offre' })).toHaveAttribute('href', '/offres/publier')
+    for (const status of ['Publiée', 'Fermée', 'Retirée']) {
+      await expect(canvas.getByText(status, { exact: true })).toBeVisible()
+    }
+  },
+}
+export const MesOffresSansPublication: Story = {
+  args: { own: true, offers: [ownJobOffers[1]!] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Fermée', { exact: true })).toBeVisible()
+    await expect(canvas.queryByRole('link', { name: 'Publier une offre' })).toBeNull()
+  },
+}
+export const MesOffresVide: Story = {
+  args: { own: true, offers: [], canPublish: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Vous n’avez encore publié aucune offre.')).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Publier une offre' })).toBeVisible()
   },
 }
 export const Chargement: Story = {
@@ -45,6 +70,7 @@ export const VideFiltre: Story = {
 // Le nouvel essai est testé dans JobsLoadState.stories.ts.
 export const Erreur: Story = { args: { status: 'error', offers: [] }, play: async ({ canvas }) => expect(canvas.getByRole('alert')).toBeVisible() }
 export const Mobile: Story = {
+  args: { offers: [longCompanyOffer] },
   render: args => ({
     components: { JobsOfferList },
     setup: () => ({ args }),

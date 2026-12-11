@@ -1,18 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchLinkedInProfile, linkedinImportToken, pendingLinkedInProfileError, summarizeLinkedInProfile } from '../../apps/plateforme/server/utils/linkedin-profile'
+import { fetchLinkedInProfile, linkedinImportToken, summarizeLinkedInProfile } from '../../apps/plateforme/server/utils/linkedin-profile'
 import { linkedinProfileUrl } from '../../layers/mongulu/app/types/profile'
 
 it('utilise une clé Supabase secrète et un jeton Apify non vide', () => {
   expect(linkedinImportToken({ apifyApiToken: ' token ', supabaseSecretKey: 'sb_secret_test' })).toBe('token')
   expect(linkedinImportToken({ apifyApiToken: ' ', supabaseSecretKey: 'sb_secret_test' })).toBeUndefined()
   expect(linkedinImportToken({ apifyApiToken: 'token', supabaseSecretKey: 'sb_publishable_test' })).toBeUndefined()
-})
-
-it('exige un profil incomplet avec un nom avant de lancer l’import', () => {
-  expect(pendingLinkedInProfileError(null)?.statusCode).toBe(422)
-  expect(pendingLinkedInProfileError({ is_onboarded: false, display_name: ' \t ' })?.statusCode).toBe(422)
-  expect(pendingLinkedInProfileError({ is_onboarded: true, display_name: 'Awa' })?.statusCode).toBe(409)
-  expect(pendingLinkedInProfileError({ is_onboarded: false, display_name: ' Awa ' })).toBeUndefined()
 })
 
 const url = 'https://www.linkedin.com/in/awa-test'

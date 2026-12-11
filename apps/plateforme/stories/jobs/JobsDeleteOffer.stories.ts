@@ -29,6 +29,18 @@ export const Annulation: Story = {
     await expect(args.onDelete).not.toHaveBeenCalled()
   },
 }
+export const Echappement: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Supprimer l’offre' })
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Annuler' })).toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    await expect(canvas.queryByRole('group')).toBeNull()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Supprimer l’offre' })).toHaveFocus())
+    await expect(args.onDelete).not.toHaveBeenCalled()
+  },
+}
 export const EnCours: Story = { args: { busy: true } }
 export const Erreur: Story = {
   args: { error: 'L’action n’a pas abouti. Vérifiez votre connexion et réessayez.' },

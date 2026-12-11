@@ -1,11 +1,28 @@
+const controlOutline = 'text-highlighted bg-white ring ring-inset ring-(--mongulu-control-border)'
+const textField = {
+  slots: { base: 'min-h-11 placeholder:text-muted' },
+  variants: { variant: { outline: controlOutline } },
+}
+
 export default defineAppConfig({
   ui: {
     colors: {
       primary: 'forest',
+      success: 'forest',
       neutral: 'stone',
     },
     alert: {
-      compoundVariants: [{ color: 'error', variant: 'soft', class: { title: 'text-default', description: 'text-default' } }],
+      compoundVariants: [
+        { color: 'error', variant: 'soft', class: { title: 'text-default', description: 'text-default' } },
+        { color: 'success', variant: 'soft', class: { title: 'text-default', description: 'text-default' } },
+      ],
+    },
+    input: textField,
+    inputNumber: textField,
+    textarea: textField,
+    selectMenu: {
+      slots: { base: 'min-h-11', placeholder: 'text-muted' },
+      variants: { variant: { outline: controlOutline } },
     },
     button: {
       slots: {

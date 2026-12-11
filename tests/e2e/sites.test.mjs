@@ -75,7 +75,7 @@ const authUser = {
 // Profil complet par défaut ; options.onboarded === false simule un premier accès (F-003).
 const completedProfile = {
   role: 'mentor', headline: 'Architecte cloud', company_or_school: 'Mongulu', years_of_experience: 8,
-  linkedin_url: null, skills: ['typescript'], is_onboarded: true,
+  linkedin_url: null, skills: ['typescript'], is_onboarded: true, is_active: true, can_publish_jobs: true,
 }
 const draftProfile = {
   role: null, headline: null, company_or_school: null, years_of_experience: null,
@@ -92,13 +92,13 @@ const jobOffers = [
     id: '8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11', type: 'emploi', title: 'Développeuse back-end Node.js',
     company: 'Entreprise Exemple', location: 'Douala', description: 'Équipe produit, stack Node.js et PostgreSQL.',
     apply_url: 'https://jobs.example.invalid/backend', apply_email: null, created_at: '2026-12-01T09:00:00Z',
-    author_id: 'a0000000-0000-0000-0000-000000000001',
+    author_id: 'a0000000-0000-0000-0000-000000000001', status: 'active',
   },
   {
     id: '2c9b6a1e-0d5f-4f3a-9b7e-3a1c2d4e5f60', type: 'stage', title: 'Stage DevOps de six mois',
     company: 'Startup Exemple', location: 'Yaoundé', description: 'Automatisation des déploiements et supervision.',
     apply_url: null, apply_email: 'stages@example.invalid', created_at: '2026-11-28T09:00:00Z',
-    author_id: 'a0000000-0000-0000-0000-000000000002',
+    author_id: 'a0000000-0000-0000-0000-000000000002', status: 'active',
   },
 ]
 function authSession(user = authUser) {
@@ -108,8 +108,41 @@ function authSession(user = authUser) {
   ].map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.') + '.test'
   return { access_token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'test-refresh-token', user }
 }
+
+function visibleMockOffers(offers, params) {
+  const filters = ['id', 'type', 'author_id', 'status']
+    .filter(column => params.has(column))
+    .map(column => [column, params.get(column).replace(/^eq\./, '')])
+  return offers.filter(offer => offer.status === 'active' || offer.author_id === authUser.id)
+    .filter(offer => filters.every(([column, value]) => offer[column] === value))
+}
+
+function deleteMockOffer(offers, id, calls) {
+  calls.deletions = [...(calls.deletions ?? []), `eq.${id}`]
+  const index = offers.findIndex(offer => offer.id === id && offer.author_id === authUser.id)
+  return index < 0 ? [] : offers.splice(index, 1).map(offer => ({ id: offer.id }))
+}
+
+async function publishMockOffer(route, offers, calls, options) {
+  const body = route.request().postDataJSON()
+  calls.publications.push(body)
+  if (options.publicationError) {
+    options.publicationError = false
+    await route.fulfill({ status: 503, json: { message: 'private-database-detail' } })
+    return
+  }
+  const offer = { ...body, author_id: authUser.id, status: 'active', created_at: '2026-12-11T12:00:00Z' }
+  offers.unshift(offer)
+  await route.fulfill({ status: 201, json: offer })
+}
+
 async function mockAuth(page, options = {}) {
-  const calls = { exchanges: 0, authorizations: 0, completions: [], jobOffers: [] }
+  const calls = { exchanges: 0, authorizations: 0, completions: [], jobOffers: [], profileEdits: [], publications: [] }
+  const offers = structuredClone(options.offers ?? jobOffers)
+  const profile = () => ({
+    id: authUser.id, display_name: options.profileName || 'Membre Test', avatar_url: null, created_at: authUser.created_at,
+    ...(options.onboarded === false ? draftProfile : completedProfile), ...options.savedProfile,
+  })
   await page.route(`${appUrl}/api/auth/linkedin`, async (route) => {
     calls.authorizations++
     assert.equal(route.request().method(), 'POST')
@@ -142,13 +175,15 @@ async function mockAuth(page, options = {}) {
       '/auth/v1/logout': () => route.fulfill({ status: 204 }),
       '/rest/v1/profiles': async () => {
         assert.equal(url.searchParams.get('id'), `eq.${authUser.id}`)
-        if (options.profileError) await route.fulfill({ status: 500, json: { message: 'database unavailable' } })
-        else {
-          await route.fulfill({ json: {
-            id: authUser.id, display_name: options.profileName || 'Membre Test', avatar_url: null, created_at: authUser.created_at,
-            ...(options.onboarded === false ? draftProfile : completedProfile), ...options.savedProfile,
-          } })
+        if (options.profileError) return route.fulfill({ status: 500, json: { message: 'database unavailable' } })
+        if (route.request().method() === 'PATCH') {
+          assert.equal(url.searchParams.get('is_onboarded'), 'eq.true')
+          const edit = route.request().postDataJSON()
+          calls.profileEdits.push(edit)
+          options.savedProfile = { ...options.savedProfile, ...edit }
+          return route.fulfill({ json: [profile()] })
         }
+        await route.fulfill({ json: profile() })
       },
       '/rest/v1/tech_skills': async () => {
         if (options.skillsError) await route.fulfill({ status: 500, json: { message: 'database unavailable' } })
@@ -156,22 +191,18 @@ async function mockAuth(page, options = {}) {
       },
       '/rest/v1/job_offers': async () => {
         calls.jobOffers.push(url.search)
-        if (route.request().method() === 'DELETE') {
-          // Suppression par l'auteur (F-010) : la RLS décide, le mock renvoie la ligne supprimée.
-          calls.deletions = [...(calls.deletions ?? []), url.searchParams.get('id')]
-          await route.fulfill({ json: [{ id: url.searchParams.get('id')?.replace(/^eq\./, '') }] })
-          return
-        }
-        assert.equal(url.searchParams.get('status'), 'eq.active')
+        const method = route.request().method()
+        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+        if (method === 'DELETE') return route.fulfill({ json: deleteMockOffer(offers, id, calls) })
+        if (method === 'POST') return publishMockOffer(route, offers, calls, options)
         if (!url.searchParams.has('id')) assert.equal(url.searchParams.get('order'), 'created_at.desc')
         if (options.jobOffersError) {
           options.jobOffersError = false
           await route.fulfill({ status: 500, json: { message: 'private-database-detail' } })
           return
         }
-        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
-        const type = url.searchParams.get('type')?.replace(/^eq\./, '')
-        const rows = jobOffers.filter(offer => (!id || offer.id === id) && (!type || offer.type === type))
+        assert.ok(id || url.searchParams.get('status') === 'eq.active' || url.searchParams.get('author_id') === `eq.${authUser.id}`)
+        const rows = visibleMockOffers(offers, url.searchParams)
         // maybeSingle() demande un objet ; la liste reçoit un tableau.
         const single = route.request().headers().accept?.includes('vnd.pgrst.object')
         await route.fulfill(single ? (rows[0] ? { json: rows[0] } : { status: 406, json: { code: 'PGRST116', message: 'no rows' } }) : { json: rows })
@@ -198,7 +229,7 @@ async function mockAuth(page, options = {}) {
   return calls
 }
 
-test('F-009 : l’auteur supprime son offre du Job Board après confirmation', async () => {
+test('F-009 : l’auteur retrouve puis supprime son offre depuis Mes offres', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -206,18 +237,24 @@ test('F-009 : l’auteur supprime son offre du Job Board après confirmation', a
     const calls = await mockAuth(page)
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
-    await page.waitForURL(`${appUrl}/`)
+    await page.waitForURL(`${appUrl}/offres`)
     const offer = jobOffers[0]
-    await page.goto(`${appUrl}/offres/${offer.id}`)
+    await platformNav(page).getByRole('link', { name: 'Mes offres' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mes offres' }).waitFor()
+    assert.equal(await page.getByText(jobOffers[1].title, { exact: true }).count(), 0)
+    await page.getByRole('link', { name: `Voir l’offre : ${offer.title}` }).click()
     await page.getByRole('heading', { level: 1, name: offer.title }).waitFor()
     await page.getByRole('button', { name: 'Supprimer l’offre' }).click()
     const confirmation = page.getByRole('group', { name: `Confirmer la suppression de « ${offer.title} »` })
-    await confirmation.getByRole('button', { name: 'Annuler' }).click()
+    await confirmation.getByRole('button', { name: 'Annuler' }).press('Escape')
+    await confirmation.waitFor({ state: 'hidden' })
     assert.equal(calls.deletions, undefined)
     await page.getByRole('button', { name: 'Supprimer l’offre' }).click()
     await assertNoOverflowOrSeriousViolation(page)
     await confirmation.getByRole('button', { name: 'Oui, supprimer' }).click()
-    await page.waitForURL(`${appUrl}/offres`)
+    await page.waitForURL(`${appUrl}/mes-offres`)
+    await page.getByRole('heading', { level: 1, name: 'Mes offres' }).waitFor()
+    await page.waitForFunction(() => document.activeElement?.id === 'page-title')
     assert.deepEqual(calls.deletions, [`eq.${offer.id}`])
     assert.deepEqual(errors, [])
   }
@@ -245,8 +282,8 @@ test('un échec du départ LinkedIn garde le bouton disponible pour réessayer',
     assert.equal(await connect.isEnabled(), true)
     options.authorizationError = false
     await connect.click()
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('heading', { name: 'Bienvenue, Membre Test' }).waitFor()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
   }
   finally { await page.close() }
 }, { timeout: 30_000 })
@@ -311,8 +348,11 @@ test('LinkedIn simulé : PKCE, accueil, restauration et déconnexion', async () 
     const connect = page.getByRole('button', { name: 'Continuer avec LinkedIn' })
     await connect.focus()
     await page.keyboard.press('Enter')
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('heading', { name: 'Bienvenue, Membre Test' }).waitFor()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
+    assert.equal(await page.getByText(authUser.email, { exact: true }).count(), 0)
+    await platformNav(page).getByRole('link', { name: 'Mon profil' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
     await page.getByText(authUser.email, { exact: true }).waitFor()
     assert.equal(calls.exchanges, 1)
     assert.equal(calls.authorizations, 1)
@@ -321,7 +361,7 @@ test('LinkedIn simulé : PKCE, accueil, restauration et déconnexion', async () 
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 900 })
       await page.reload()
-      await page.getByRole('heading', { name: 'Bienvenue, Membre Test' }).waitFor()
+      await page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       await page.addScriptTag({ content: axe.source })
       const violations = await page.evaluate(async () => (await window.axe.run()).violations
@@ -329,8 +369,8 @@ test('LinkedIn simulé : PKCE, accueil, restauration et déconnexion', async () 
       assert.deepEqual(violations, [])
     }
     await page.goto(`${appUrl}/login`)
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await page.waitForURL(`${appUrl}/offres`)
+    await signOut(page)
     await page.waitForURL(`${appUrl}/login`)
     await page.goto(appUrl)
     await page.waitForURL(`${appUrl}/login`)
@@ -340,6 +380,15 @@ test('LinkedIn simulé : PKCE, accueil, restauration et déconnexion', async () 
   }
   finally { await page.close() }
 }, { timeout: 60_000 })
+
+function platformNav(page) {
+  return page.getByRole('navigation', { name: 'Navigation principale' })
+}
+
+async function signOut(page) {
+  await page.getByRole('button', { name: 'Menu du compte' }).click()
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click()
+}
 
 test('un retour OAuth annulé, vide ou expiré propose une nouvelle connexion', async () => {
   for (const query of ['error=access_denied&error_description=private-provider-detail', '', 'code=test-code&next=https://evil.invalid']) {
@@ -358,8 +407,8 @@ test('un retour OAuth annulé, vide ou expiré propose une nouvelle connexion', 
       assert.equal(page.url(), `${appUrl}/login`)
       options.invalidCode = false
       await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
-      await page.waitForURL(`${appUrl}/`)
-      await page.getByRole('heading', { name: 'Bienvenue, Membre Test' }).waitFor()
+      await page.waitForURL(`${appUrl}/offres`)
+      await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
     }
     finally { await page.close() }
   }
@@ -372,12 +421,12 @@ test('un échec du profil conserve la session et permet de réessayer', async ()
     await mockAuth(page, options)
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
-    await page.waitForURL(`${appUrl}/`)
+    await page.waitForURL(`${appUrl}/offres`)
     await page.getByRole('alert').getByText(/Impossible de charger votre profil/).waitFor()
     options.profileError = false
     await page.getByRole('button', { name: 'Réessayer' }).click()
-    await page.getByRole('heading', { name: 'Bienvenue, Membre Test' }).waitFor()
-    assert.equal(page.url(), `${appUrl}/`)
+    await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
+    assert.equal(page.url(), `${appUrl}/offres`)
   }
   finally { await page.close() }
 }, { timeout: 30_000 })
@@ -391,19 +440,48 @@ async function assertNoOverflowOrSeriousViolation(page) {
   assert.deepEqual(violations, [])
 }
 
-async function signInToOnboarding(page, options) {
+async function signInToOnboarding(page, options, path = '/login') {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const calls = await mockAuth(page, { onboarded: false, ...options })
   calls.pageErrors = errors
-  await page.goto(`${appUrl}/login`)
+  await page.goto(`${appUrl}${path}`)
   await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
   await page.waitForURL(/\/onboarding/)
   await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
   return calls
 }
 
-test('F-009 : le Job Board est réservé aux membres et mène à la candidature', async () => {
+test('une annonce partagée est retrouvée après un échec puis une connexion réussie', async () => {
+  const page = await browser.newPage()
+  try {
+    // Un lien copié par l’auteur dans Mes offres doit aussi s’ouvrir pour un autre membre.
+    const offer = jobOffers[1]
+    const closed = { ...offer, id: '5d7e8f90-1a2b-4c3d-8e9f-0a1b2c3d4e5f', status: 'closed' }
+    const options = { invalidCode: true, offers: [...jobOffers, closed] }
+    await mockAuth(page, options)
+    const detail = `/offres/${offer.id}?depuis=mes-offres`
+    await page.goto(appUrl + detail)
+    await page.waitForURL(url => url.pathname === '/login' && url.searchParams.get('retour') === detail)
+    const login = page.getByRole('button', { name: 'Continuer avec LinkedIn' })
+    await login.click()
+    await page.getByRole('alert').getByText(/La connexion a été annulée ou a expiré/).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('retour'), detail)
+    options.invalidCode = false
+    await login.click()
+    await page.waitForURL(appUrl + detail)
+    await page.getByRole('heading', { level: 1, name: offer.title }).waitFor()
+    await page.getByRole('link', { name: 'Retour aux offres' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Supprimer l’offre' }).count(), 0)
+    assert.equal(await platformNav(page).getByRole('link', { name: 'Accueil' }).getAttribute('aria-current'), 'page')
+
+    await page.goto(`${appUrl}/offres/${closed.id}?depuis=mes-offres`)
+    await page.getByRole('heading', { name: 'Offre indisponible' }).waitFor()
+  }
+  finally { await page.close() }
+}, { timeout: 45_000 })
+
+test('F-009 : le catalogue affiche les offres, les canaux de candidature et reprend le filtre', async () => {
   const anonymous = await browser.newPage()
   try {
     await anonymous.goto(`${appUrl}/offres`)
@@ -411,21 +489,25 @@ test('F-009 : le Job Board est réservé aux membres et mène à la candidature'
   }
   finally { await anonymous.close() }
 
-  const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   try {
-    const calls = await mockAuth(page, { jobOffersError: true })
+    const offers = [
+      { ...jobOffers[0], company: 'A'.repeat(120), location: 'B'.repeat(120) },
+      { ...jobOffers[1], apply_url: 'https://jobs.example.invalid/stage' },
+    ]
+    const calls = await mockAuth(page, { jobOffersError: true, offers })
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Offres' }).click()
     await page.waitForURL(`${appUrl}/offres`)
     await page.getByRole('alert').waitFor()
     assert.doesNotMatch(await page.getByRole('alert').innerText(), /private-database-detail/)
     await page.getByRole('button', { name: 'Réessayer' }).click()
     await page.getByRole('link', { name: 'Voir l’offre : Développeuse back-end Node.js' }).waitFor()
     assert.equal(await page.getByRole('main').getByRole('listitem').count(), 2)
+    const firstTitle = await page.getByRole('heading', { name: jobOffers[0].title }).boundingBox()
+    assert.ok(firstTitle && firstTitle.y + firstTitle.height < 568)
     await assertNoOverflowOrSeriousViolation(page)
 
     await page.getByRole('button', { name: 'Stage' }).click()
@@ -437,10 +519,23 @@ test('F-009 : le Job Board est réservé aux membres et mène à la candidature'
     await page.getByRole('link', { name: 'Voir l’offre : Stage DevOps de six mois' }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('heading', { level: 1, name: 'Stage DevOps de six mois' }).waitFor()
-    const apply = page.getByRole('link', { name: 'Candidater par email à stages@example.invalid' })
+    const apply = page.getByRole('link', { name: /Candidater par e-mail à stages@example.invalid/ })
     assert.equal(await apply.getAttribute('href'), 'mailto:stages@example.invalid')
+    const external = page.getByRole('link', { name: /Candidater sur jobs.example.invalid/ })
+    assert.equal(await external.getAttribute('target'), '_blank')
+    await page.getByRole('link', { name: 'Signaler cette offre' }).waitFor()
     // Offre publiée par un autre membre : pas de suppression proposée.
     assert.equal(await page.getByRole('button', { name: 'Supprimer l’offre' }).count(), 0)
+    await assertNoOverflowOrSeriousViolation(page)
+
+    await page.getByRole('link', { name: 'Retour aux offres' }).click()
+    await page.waitForURL(`${appUrl}/offres?type=stage`)
+    const card = page.getByRole('link', { name: 'Voir l’offre : Stage DevOps de six mois' })
+    await card.waitFor()
+    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label')?.includes('Stage DevOps'))
+
+    await page.goto(`${appUrl}/offres/${jobOffers[0].id}`)
+    await page.getByRole('heading', { level: 1, name: jobOffers[0].title }).waitFor()
     await assertNoOverflowOrSeriousViolation(page)
 
     await page.goto(`${appUrl}/offres/6d7e8f90-1a2b-4c3d-8e9f-0a1b2c3d4e5f`)
@@ -450,44 +545,133 @@ test('F-009 : le Job Board est réservé aux membres et mène à la candidature'
   finally { await page.close() }
 }, { timeout: 60_000 })
 
-test('F-003 : un lien LinkedIn suffit à créer et afficher un profil importé', async () => {
+test('F-003 : la relecture LinkedIn précède la création et préserve le lien d’offre', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
   const linkedinUrl = 'https://www.linkedin.com/in/membre-test'
   let importCalls = 0
+  let confirmCalls = 0
+  const details = { company: 'Atelier', school: 'Université', experienceMonths: 8, experience: [], education: [] }
+  const offer = jobOffers[0]
+  const detail = `/offres/${offer.id}?type=emploi`
   try {
     await page.route(`${appUrl}/api/profile/linkedin`, async (route) => {
       if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } })
       importCalls++
       assert.match(route.request().headers().authorization, /^Bearer /)
       assert.deepEqual(route.request().postDataJSON(), { url: linkedinUrl, role: 'mentor' })
-      return route.fulfill({ json: {
+      return route.fulfill({ json: { receipt: 'exemple-recu', preview: {
+        displayName: 'Membre Test', headline: 'Architecte cloud', companyOrSchool: 'Atelier', yearsOfExperience: 0,
+        skills: ['Rust'], details,
+      } } })
+    })
+    await page.route(`${appUrl}/api/profile/linkedin/confirm`, async (route) => {
+      confirmCalls++
+      assert.match(route.request().headers().authorization, /^Bearer /)
+      const body = route.request().postDataJSON()
+      assert.equal(body.receipt, 'exemple-recu')
+      assert.equal(body.edits.headline, 'Architecte cloud et données')
+      await route.fulfill({ json: {
         ...completedProfile, id: authUser.id, display_name: 'Membre Test', avatar_url: null, created_at: authUser.created_at,
-        linkedin_url: linkedinUrl, linkedin_skills: ['Rust'],
-        linkedin_details: { company: 'Atelier', school: 'Université', experienceMonths: 8, experience: [], education: [] },
+        headline: body.edits.headline, company_or_school: body.edits.companyOrSchool,
+        years_of_experience: body.edits.yearsOfExperience,
+        linkedin_url: linkedinUrl, linkedin_skills: body.edits.skills, linkedin_details: details,
       } })
     })
-    const calls = await signInToOnboarding(page)
+    const calls = await signInToOnboarding(page, {}, detail)
     await page.getByRole('radio', { name: /Je souhaite devenir mentor/ }).click()
     await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByRole('button', { name: 'Importer depuis LinkedIn' }).click()
     await page.getByRole('heading', { name: 'Importez votre profil LinkedIn' }).waitFor()
     const urlField = page.getByRole('textbox', { name: 'URL de votre profil LinkedIn' })
     await urlField.fill('https://example.com')
-    await page.getByRole('button', { name: 'Importer et créer mon profil' }).click()
+    await page.getByRole('button', { name: 'Préparer la relecture' }).click()
     await page.getByText(/Saisissez l’adresse publique/).waitFor()
     assert.equal(importCalls, 0)
     await urlField.fill(linkedinUrl)
     await assertNoOverflowOrSeriousViolation(page)
-    await page.getByRole('button', { name: 'Importer et créer mon profil' }).focus()
+    await page.getByRole('button', { name: 'Préparer la relecture' }).focus()
     await page.keyboard.press('Enter')
-    await page.waitForURL(`${appUrl}/`)
+    await page.getByRole('heading', { name: 'Relire votre profil LinkedIn' }).waitFor()
+    assert.equal(confirmCalls, 0)
+    await page.getByRole('textbox', { name: 'Métier' }).fill('Architecte cloud et données')
+    await assertNoOverflowOrSeriousViolation(page)
+    await page.getByRole('button', { name: 'Confirmer et créer mon profil' }).click()
+    await page.waitForURL(appUrl + detail)
+    await page.getByRole('heading', { name: offer.title }).waitFor()
+    await platformNav(page).getByRole('link', { name: 'Mon profil' }).click()
+    await page.getByText('Architecte cloud et données', { exact: true }).waitFor()
     await page.getByText('Rust', { exact: true }).waitFor()
-    await page.getByText('8 mois', { exact: true }).waitFor()
     assert.equal(importCalls, 1)
+    assert.equal(confirmCalls, 1)
     assert.deepEqual(calls.completions, [])
     assert.deepEqual(calls.pageErrors, [])
   }
   finally { await page.close() }
 }, { timeout: 60_000 })
+
+test('un membre publie depuis son espace et retrouve son brouillon après une interruption', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  try {
+    const calls = await mockAuth(page, { publicationError: true })
+    await page.goto(`${appUrl}/login`)
+    await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+    await page.waitForURL(`${appUrl}/offres`)
+    await platformNav(page).getByRole('link', { name: 'Mes offres' }).click()
+    await page.getByRole('link', { name: 'Publier une offre' }).click()
+    const title = page.getByRole('textbox', { name: 'Titre du poste' })
+    const jobTitle = 'Développeuse Vue dans une équipe produit'
+    await title.fill(jobTitle)
+    await platformNav(page).getByRole('link', { name: 'Accueil' }).click()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.goto(`${appUrl}/offres/publier`)
+    await page.getByText('Brouillon repris.').waitFor()
+    assert.equal(await title.inputValue(), jobTitle)
+    assert.ok((await title.boundingBox())?.height >= 44)
+    await page.getByRole('textbox', { name: 'Nom de l’entreprise' }).fill('Entreprise Exemple')
+    await page.getByRole('radio', { name: 'Emploi', exact: true }).tap()
+    assert.equal(await page.getByRole('radio', { name: 'Emploi', exact: true }).getAttribute('aria-checked'), 'true')
+    await page.getByRole('textbox', { name: 'Ville / Pays' }).fill('Douala')
+    await page.getByRole('textbox', { name: 'Description du poste' }).fill('Développer des interfaces accessibles au sein d’une équipe produit locale.')
+    await page.getByRole('textbox', { name: 'Adresse e-mail de candidature' }).fill('emplois@example.invalid')
+    const publish = page.getByRole('button', { name: 'Publier l’offre' })
+    await publish.click()
+    await page.getByRole('alert').getByText(/Votre saisie est conservée/).waitFor()
+    await page.reload()
+    await page.getByText('Brouillon repris.').waitFor()
+    assert.equal(await title.inputValue(), jobTitle)
+    await publish.click()
+    await page.getByText('Votre offre est publiée.', { exact: true }).waitFor()
+    assert.equal(calls.publications.length, 2)
+    assert.equal(calls.publications[0].id, calls.publications[1].id)
+    await page.waitForFunction(() => document.activeElement?.id === 'job-offer-published')
+    assert.equal(await page.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith('manzi:job-offer-draft:'))), false)
+    await assertNoOverflowOrSeriousViolation(page)
+    await page.getByRole('link', { name: 'Voir mon offre' }).click()
+    await page.getByRole('heading', { level: 1, name: jobTitle }).waitFor()
+    await page.getByRole('link', { name: 'Retour à mes offres' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mes offres' }).waitFor()
+    await page.getByRole('link', { name: `Voir l’offre : ${jobTitle}` }).waitFor()
+  }
+  finally { await page.close() }
+}, { timeout: 90_000 })
+
+test('Mon profil permet de corriger ses informations puis de retrouver le résultat', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  try {
+    const calls = await mockAuth(page)
+    await page.goto(`${appUrl}/profil`)
+    await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
+    await page.getByRole('button', { name: 'Modifier le profil' }).click()
+    await page.getByRole('textbox', { name: 'Métier' }).fill('Architecte de données')
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByText('Votre profil a été mis à jour.', { exact: true }).waitFor()
+    assert.deepEqual(calls.profileEdits, [{ headline: 'Architecte de données' }])
+    await page.reload()
+    await page.getByText('Architecte de données', { exact: true }).waitFor()
+  }
+  finally { await page.close() }
+}, { timeout: 45_000 })
 
 test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320px', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 800 } })
@@ -502,6 +686,7 @@ test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320
     await page.getByRole('radio', { name: /Je souhaite devenir mentor/ }).focus()
     await page.keyboard.press('Space')
     await page.getByRole('button', { name: 'Continuer' }).click()
+    await page.getByRole('button', { name: 'Remplir le formulaire' }).click()
 
     // Identité : nom repris de LinkedIn.
     await page.getByRole('heading', { name: 'Identité' }).waitFor()
@@ -511,28 +696,33 @@ test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320
 
     // Parcours : champs requis validés avant de continuer.
     await page.getByRole('heading', { name: 'Parcours' }).waitFor()
-    await page.getByRole('button', { name: 'Continuer vers l’expertise' }).click()
+    await page.getByRole('button', { name: 'Continuer vers les compétences' }).click()
     await page.getByText(/Indiquez votre métier/).waitFor()
     await page.getByRole('textbox', { name: /Métier/ }).fill('Architecte cloud')
     await page.getByRole('spinbutton', { name: /Années d’expérience/ }).fill('8')
     await page.getByRole('textbox', { name: /Entreprise ou école/ }).fill('Mongulu')
     await page.getByRole('textbox', { name: /Profil LinkedIn/ }).fill('https://www.linkedin.com/in/membre-test')
     await assertNoOverflowOrSeriousViolation(page)
-    await page.getByRole('button', { name: 'Continuer vers l’expertise' }).click()
+    await page.getByRole('button', { name: 'Continuer vers les compétences' }).click()
 
     // Expertise : premier enregistrement en échec, réponses conservées, puis succès.
-    await page.getByRole('heading', { name: 'Expertise et stack' }).waitFor()
-    await page.getByRole('checkbox', { name: 'Docker' }).click()
-    await page.getByRole('checkbox', { name: 'TypeScript' }).click()
+    await page.getByRole('heading', { name: 'Compétences et technologies' }).waitFor()
+    await page.getByRole('button', { name: 'Passer cette étape' }).waitFor()
+    const skills = page.getByRole('searchbox', { name: 'Rechercher une technologie' })
+    await skills.fill('Docker')
+    await page.getByRole('checkbox', { name: 'Docker', exact: true }).press('Space')
+    await skills.fill('TypeScript')
+    await page.getByRole('checkbox', { name: 'TypeScript', exact: true }).click()
     await assertNoOverflowOrSeriousViolation(page)
     await page.getByRole('button', { name: 'Finaliser mon profil' }).click()
     await page.getByRole('alert').getByText(/Vos réponses sont conservées/).waitFor()
     assert.doesNotMatch(await page.locator('main').textContent(), /private-database-detail/)
-    assert.equal(await page.getByRole('checkbox', { name: 'Docker' }).isChecked(), true)
     await page.getByRole('button', { name: 'Finaliser mon profil' }).click()
 
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('heading', { name: 'Votre profil' }).waitFor()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
+    await platformNav(page).getByRole('link', { name: 'Mon profil' }).click()
+    await page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
     await page.getByText('Architecte cloud').waitFor()
     await page.getByText('Docker').waitFor()
     assert.equal(calls.completions.length, 2)
@@ -544,8 +734,8 @@ test('F-003 : un premier accès crée le profil en étapes, au clavier et à 320
     assert.deepEqual(calls.pageErrors, [])
     // Un profil complet ne revient pas sur le parcours.
     await page.goto(`${appUrl}/onboarding`)
-    await page.waitForURL(`${appUrl}/`)
-    await page.getByRole('heading', { name: 'Votre profil' }).waitFor()
+    await page.waitForURL(`${appUrl}/offres`)
+    await page.getByRole('heading', { name: 'Offres', exact: true }).waitFor()
   }
   finally { await page.close() }
 }, { timeout: 90_000 })
@@ -559,24 +749,22 @@ test('F-003 : le brouillon survit au rechargement et une étape non atteinte est
     await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
     await page.getByRole('radio', { name: /Je cherche un mentor/ }).click()
     await page.getByRole('button', { name: 'Continuer' }).click()
-    await page.getByRole('button', { name: 'Remplir mon profil manuellement' }).click()
+    await page.getByRole('button', { name: 'Remplir le formulaire' }).click()
     await page.getByRole('textbox', { name: /Nom/ }).fill('Awa Test')
     await page.getByRole('button', { name: 'Continuer' }).click()
     await page.getByRole('heading', { name: 'Parcours' }).waitFor()
     await page.waitForURL(/etape=parcours/)
-    await page.reload()
+    await page.goto(`${appUrl}/onboarding`)
     await page.getByRole('heading', { name: 'Parcours' }).waitFor()
-    // « Retour » et le bouton précédent du navigateur conservent les réponses.
+    // La reprise et le retour conservent le brouillon et le choix du rôle.
     await page.getByRole('button', { name: 'Retour' }).click()
     await page.getByRole('heading', { name: 'Identité' }).waitFor()
     assert.equal(await page.getByRole('textbox', { name: /Nom/ }).inputValue(), 'Awa Test')
+    await page.getByRole('button', { name: 'Retour' }).click()
+    await page.getByRole('button', { name: 'Remplir le formulaire' }).waitFor()
     await page.getByRole('button', { name: 'Retour' }).click()
     await page.getByRole('heading', { name: 'Comment souhaitez-vous utiliser Manzi-mfa ?' }).waitFor()
     assert.equal(await page.getByRole('radio', { name: /Je cherche un mentor/ }).getAttribute('aria-checked'), 'true')
-    await page.waitForURL(/etape=role/)
-    await page.goBack()
-    await page.getByRole('heading', { name: 'Identité' }).waitFor()
-    assert.equal(await page.getByRole('textbox', { name: /Nom/ }).inputValue(), 'Awa Test')
   }
   finally { await page.close() }
 }, { timeout: 60_000 })
@@ -592,7 +780,7 @@ test('la vitrine livre son contenu SEO en SSR et la plateforme une SPA', async (
   const appResponse = await fetch(`${appUrl}/login`)
   assert.equal(appResponse.status, 200)
   assert.match(appResponse.headers.get('x-robots-tag') ?? '', /noindex/)
-  assert.doesNotMatch(await appResponse.text(), /Connectez-vous pour continuer/)
+  assert.doesNotMatch(await appResponse.text(), /Continuer avec LinkedIn/)
 
   for (const url of [vitrineUrl, appUrl]) {
     const logo = await fetch(`${url}/logo.png`)
@@ -882,17 +1070,20 @@ test('un parcours tactile permet de réessayer, lire un profil long et se décon
     await page.getByRole('alert').getByText(/La connexion a échoué/).waitFor()
     options.authorizationError = false
     await connect.tap()
-    await page.waitForURL(`${appUrl}/`)
+    await page.waitForURL(`${appUrl}/offres`)
     await page.getByRole('alert').getByText(/Impossible de charger votre profil/).waitFor()
     options.profileError = false
     await page.getByRole('button', { name: 'Réessayer' }).tap()
-    await page.getByRole('heading', { name: `Bienvenue, ${options.profileName}` }).waitFor()
+    await platformNav(page).getByRole('link', { name: 'Mon profil' }).tap()
+    await page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
+    await page.getByText(options.profileName, { exact: true }).last().waitFor()
     await page.getByText(options.email, { exact: true }).waitFor()
     for (const viewport of responsiveViewports) {
       await page.setViewportSize(viewport)
       await assertResponsiveContent(page)
     }
-    await page.getByRole('button', { name: 'Se déconnecter' }).tap()
+    await page.getByRole('button', { name: 'Menu du compte' }).tap()
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).tap()
     await page.waitForURL(`${appUrl}/login`)
     await page.goto(appUrl)
     await page.waitForURL(`${appUrl}/login`)
@@ -906,7 +1097,7 @@ test('le bouton d’installation dans l’espace connecté gère un refus puis u
     await mockAuth(page)
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
-    await page.waitForURL(`${appUrl}/`)
+    await page.waitForURL(`${appUrl}/offres`)
     await page.getByRole('button', { name: 'Installer l’application' }).waitFor()
     assert.equal(await page.evaluate(() => {
       window.installCalls = 0

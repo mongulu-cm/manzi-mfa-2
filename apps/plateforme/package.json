@@ -13,6 +13,7 @@
     "deploy:preview": "node scripts/deploy-preview.mjs"
   },
   "dependencies": {
+    "@iconify-json/lucide": "1.2.165",
     "@nuxt/ui": "^4.11.3",
     "@supabase/supabase-js": "2.117.2",
     "@vite-pwa/nuxt": "^1.1.1",

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
 import { expect } from 'storybook/test'
 import JobsOfferCard from '../../app/components/jobs/JobsOfferCard.vue'
-import { jobOffers } from './fixtures'
+import { jobOffers, longCompanyOffer } from './fixtures'
 
 const meta = {
   title: 'Plateforme/Offres/Carte',
@@ -38,9 +38,15 @@ export const ContenuLong: Story = {
   args: { offer: { ...jobOffers[0]!, title: 'Ingénieure logiciel senior spécialisée en architecture distribuée et en observabilité des plateformes', company: 'Une entreprise partenaire au nom particulièrement long du Collectif', location: 'Douala, Yaoundé ou télétravail depuis le Cameroun' } },
 }
 export const Mobile: Story = {
+  args: { offer: longCompanyOffer },
   render: args => ({
     components: { JobsOfferCard },
     setup: () => ({ args }),
     template: '<div style="max-width: 320px"><JobsOfferCard v-bind="args" /></div>',
   }),
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('article')
+    await expect(canvas.getByText(longCompanyOffer.company)).toBeVisible()
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  },
 }

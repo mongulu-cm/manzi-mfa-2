@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ProfileCompletionInput } from '../../../../../layers/mongulu/app/types/profile'
+import { ONBOARDING_FIELDS } from '../../utils/profile-draft'
 import StepForm from './StepForm.vue'
 
 defineProps<{ headingId: string }>()
@@ -10,9 +11,8 @@ defineEmits<{ next: [], back: [] }>()
 <template>
   <StepForm
     :state="model"
-    :fields="['displayName']"
+    :fields="ONBOARDING_FIELDS.identite"
     title="Identité"
-    description="Le nom qui apparaîtra sur votre profil."
     :heading-id="headingId"
     @next="$emit('next')"
     @back="$emit('back')"
@@ -20,7 +20,7 @@ defineEmits<{ next: [], back: [] }>()
     <UFormField
       name="displayName"
       label="Nom"
-      help="Repris de LinkedIn ; vous pouvez le modifier."
+      help="Ce nom apparaît sur votre profil."
       required
     >
       <UInput
@@ -28,6 +28,7 @@ defineEmits<{ next: [], back: [] }>()
         autocomplete="name"
         maxlength="80"
         class="w-full"
+        :ui="{ base: 'min-h-11' }"
       />
     </UFormField>
   </StepForm>

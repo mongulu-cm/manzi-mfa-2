@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { memberEntry, takeMemberDestination } from '../../utils/member-destination'
+
 const auth = useAuth()
 useSeoMeta({ title: 'Connexion en cours — Manzi-mfa' })
 
 onMounted(async () => {
   const params = new URLSearchParams(window.location.search)
+  const destination = takeMemberDestination()
   // Ne conserver ni code OAuth ni description fournisseur dans l’historique.
   window.history.replaceState(window.history.state, '', '/auth/callback')
   const success = await auth.completeCallback(params)
-  await navigateTo(success ? '/' : '/login', { replace: true })
+  await navigateTo(success ? destination : memberEntry('/login', destination), { replace: true })
 })
 </script>
 

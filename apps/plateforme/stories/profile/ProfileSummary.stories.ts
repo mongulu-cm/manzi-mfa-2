@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import ProfileSummary from '../../app/components/profile/ProfileSummary.vue'
 
 const profile = {
@@ -19,7 +19,7 @@ const profile = {
 const meta = {
   title: 'Plateforme/Profil/Résumé',
   component: ProfileSummary,
-  args: { profile, skillLabels: { docker: 'Docker', typescript: 'TypeScript' } },
+  args: { profile, email: 'awa@example.invalid', skillLabels: { docker: 'Docker', typescript: 'TypeScript' } },
 } satisfies Meta<typeof ProfileSummary>
 export default meta
 type Story = StoryObj<typeof meta>
@@ -29,6 +29,10 @@ export const Mentor: Story = {
     await expect(canvas.getByText('Mentor')).toBeVisible()
     await expect(canvas.getByText('8 ans')).toBeVisible()
     await expect(canvas.getByText('TypeScript')).toBeVisible()
+    await expect(canvas.getByText('awa@example.invalid')).toBeVisible()
+    const link = canvas.getByRole('link', { name: 'Voir le profil LinkedIn (nouvel onglet)' })
+    await expect(link).toHaveAttribute('href', profile.linkedin_url)
+    await expect(link).toHaveAttribute('target', '_blank')
   },
 }
 export const Mentee: Story = {
@@ -51,7 +55,8 @@ export const Imported: Story = {
   args: {
     profile: {
       ...profile,
-      years_of_experience: 0,
+      company_or_school: 'Collectif Mongulu',
+      years_of_experience: 4,
       linkedin_skills: ['Rust'],
       linkedin_details: {
         company: 'Atelier numérique',
@@ -63,13 +68,35 @@ export const Imported: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('7 mois')).toBeVisible()
+    const career = within(canvas.getByRole('region', { name: 'Parcours professionnel' }))
+    await expect(career.getByText('Collectif Mongulu')).toBeVisible()
+    await expect(career.getByText('4 ans')).toBeVisible()
     await expect(canvas.getByText('Rust')).toBeVisible()
-    await expect(canvas.getByText('Postes LinkedIn')).toBeVisible()
-    await expect(canvas.getByText('avr. 2026 – Aujourd’hui')).toBeVisible()
-    await expect(canvas.getByText('Formations LinkedIn')).toBeVisible()
+    const history = within(canvas.getByRole('region', { name: 'Parcours importé de LinkedIn' }))
+    await expect(history.getByText('7 mois')).toBeVisible()
+    await expect(history.getByRole('heading', { name: 'Postes' })).toBeVisible()
+    await expect(history.getByText('avr. 2026 – Aujourd’hui')).toBeVisible()
+    await expect(history.getByRole('heading', { name: 'Formations' })).toBeVisible()
+  },
+}
+export const MissingData: Story = {
+  args: {
+    email: undefined,
+    profile: { ...profile, headline: null, company_or_school: null, years_of_experience: null, linkedin_url: null, skills: null },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Adresse e-mail non disponible')).toBeVisible()
+    await expect(canvas.queryByRole('link', { name: /Voir le profil LinkedIn/ })).not.toBeInTheDocument()
   },
 }
 export const LongValues: Story = {
-  args: { profile: { ...profile, headline: 'Responsable de l’ingénierie plateforme et de la fiabilité des systèmes distribués', company_or_school: 'Société africaine de services numériques et d’infrastructures cloud', linkedin_url: 'https://www.linkedin.com/in/un-identifiant-particulierement-long-pour-verifier-le-retour-a-la-ligne' } },
+  args: {
+    email: 'une.adresse.particulierement.longue.pour.verifier.le-retour-a-la-ligne@example.invalid',
+    profile: {
+      ...profile,
+      display_name: 'Membre du collectif avec plusieurs prénoms et un nom particulièrement long',
+      headline: 'Responsable de l’ingénierie plateforme et de la fiabilité des systèmes distribués',
+      company_or_school: 'ServicesNumeriquesEtInfrastructuresCloud'.repeat(3),
+    },
+  },
 }

@@ -5,7 +5,7 @@ import LinkedInStep from '../../app/components/onboarding/LinkedInStep.vue'
 const meta = {
   title: 'Plateforme/Onboarding/Import LinkedIn',
   component: LinkedInStep,
-  args: { headingId: 'step-title', modelValue: 'https://www.linkedin.com/in/exemple', error: '', saving: false, onSubmit: fn() },
+  args: { headingId: 'step-title', modelValue: 'https://www.linkedin.com/in/exemple', privacyUrl: 'https://manzi-mfa-2.mongulu.cm/confidentialite', error: '', saving: false, onSubmit: fn() },
 } satisfies Meta<typeof LinkedInStep>
 
 export default meta
@@ -13,7 +13,8 @@ type Story = StoryObj<typeof meta>
 
 export const Submit: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    const submit = canvas.getByRole('button', { name: 'Importer et créer mon profil' })
+    await expect(canvas.getByRole('link', { name: /Confidentialité/ })).toBeVisible()
+    const submit = canvas.getByRole('button', { name: 'Préparer la relecture' })
     await expect(submit).toBeEnabled()
     await userEvent.click(submit)
     await expect(args.onSubmit).toHaveBeenCalledTimes(1)

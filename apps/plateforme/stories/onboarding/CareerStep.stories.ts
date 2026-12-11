@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>
 
 export const Empty: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers l’expertise' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers les compétences' }))
     await expect(await canvas.findByText(/Indiquez votre métier/)).toBeVisible()
     await expect(canvas.getByText(/Indiquez un nombre d’années/)).toBeVisible()
     await expect(canvas.getByText(/Indiquez votre entreprise ou votre école/)).toBeVisible()
@@ -28,7 +28,7 @@ export const Completed: Story = {
     await userEvent.type(canvas.getByRole('textbox', { name: /Métier/ }), 'Étudiante en informatique')
     await userEvent.type(canvas.getByRole('spinbutton', { name: /Années d’expérience/ }), '0')
     await userEvent.type(canvas.getByRole('textbox', { name: /Entreprise ou école/ }), 'Université de Douala')
-    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers l’expertise' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers les compétences' }))
     await expect(args.onNext).toHaveBeenCalledTimes(1)
   },
 }
@@ -36,7 +36,7 @@ export const Completed: Story = {
 export const InvalidLinkedIn: Story = {
   args: { modelValue: { ...filledInput, linkedinUrl: 'linkedin.com/in/awa' } },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers l’expertise' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Continuer vers les compétences' }))
     await waitFor(() => expect(canvas.getByRole('textbox', { name: /Profil LinkedIn/ })).toHaveAccessibleDescription(/commençant par https/))
     await expect(args.onNext).not.toHaveBeenCalled()
   },

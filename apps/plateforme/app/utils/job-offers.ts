@@ -51,15 +51,15 @@ export const JOB_OFFER_LIMITS = {
   applyEmail: [0, 254],
 } as const satisfies Partial<Record<JobOfferField, readonly [number, number]>>
 
-const bounds = ([min, max]: readonly [number, number]) =>
+export const jobOfferBounds = ([min, max]: readonly [number, number]) =>
   `${min.toLocaleString('fr-FR')} à ${max.toLocaleString('fr-FR')} caractères`
 
 export const jobOfferMessages = {
   type: 'Choisissez le type d’offre.',
-  title: `Indiquez le titre du poste (${bounds(JOB_OFFER_LIMITS.title)}).`,
-  company: `Indiquez l’entreprise (${bounds(JOB_OFFER_LIMITS.company)}).`,
-  location: `Indiquez la ville ou le pays (${bounds(JOB_OFFER_LIMITS.location)}).`,
-  description: `Décrivez l’offre (${bounds(JOB_OFFER_LIMITS.description)}).`,
+  title: `Indiquez le titre du poste (${jobOfferBounds(JOB_OFFER_LIMITS.title)}).`,
+  company: `Indiquez l’entreprise (${jobOfferBounds(JOB_OFFER_LIMITS.company)}).`,
+  location: `Indiquez la ville ou le pays (${jobOfferBounds(JOB_OFFER_LIMITS.location)}).`,
+  description: `Décrivez l’offre (${jobOfferBounds(JOB_OFFER_LIMITS.description)}).`,
   controlCharacters: 'Retirez les caractères invisibles copiés avec le texte.',
   applyUrl: 'Saisissez un lien commençant par https://',
   applyEmail: 'Saisissez une adresse e-mail valide.',
@@ -70,13 +70,25 @@ export const jobOfferMessages = {
 const APPLY_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?([/?#]\S*)?$/i
 /** Format de `apply_email`, identique à la contrainte SQL de F-010 ; partagé avec le Job Board (F-009). */
 export const APPLY_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i
-const TYPES: readonly string[] = JOB_OFFER_TYPES.map(type => type.value)
 
 // Caractères de contrôle refusés en base, hormis tabulation et retours à la ligne.
 // eslint-disable-next-line no-control-regex
 const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
-const length = (value: string) => Array.from(value.trim()).length
-const within = (value: string, [min, max]: readonly [number, number]) => length(value) >= min && length(value) <= max
+
+export const jobOfferTextLength = (value: string) => Array.from(value.trim()).length
+
+function within(value: string, [min, max]: readonly [number, number]) {
+  const length = jobOfferTextLength(value)
+  return length >= min && length <= max
+}
+
+export function isJobOfferType(value: unknown): value is JobOfferType {
+  return JOB_OFFER_TYPES.some(type => type.value === value)
+}
+
+export function isJobOfferId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+}
 
 /** Publicateur autorisé : mêmes conditions que private.can_publish_job_offers(). */
 export function canPublishJobOffers(profile: { is_onboarded: boolean, is_active?: boolean, can_publish_jobs?: boolean } | null | undefined): boolean {
@@ -86,7 +98,7 @@ export function canPublishJobOffers(profile: { is_onboarded: boolean, is_active?
 /** Erreurs par champ ; les valeurs saisies ne sont jamais reprises dans les messages. */
 export function validateJobOffer(input: JobOfferInput): JobOfferErrors {
   const errors: JobOfferErrors = {}
-  if (input.type === null || !TYPES.includes(input.type)) errors.type = jobOfferMessages.type
+  if (!isJobOfferType(input.type)) errors.type = jobOfferMessages.type
   for (const field of ['title', 'company', 'location', 'description'] as const) {
     if (!within(input[field], JOB_OFFER_LIMITS[field])) errors[field] = jobOfferMessages[field]
     else if (CONTROL_RE.test(input[field])) errors[field] = jobOfferMessages.controlCharacters
@@ -100,12 +112,13 @@ export function validateJobOffer(input: JobOfferInput): JobOfferErrors {
   return errors
 }
 
-export type JobOfferPublishErrorCode = 'invalid' | 'forbidden' | 'unavailable'
+export type JobOfferPublishErrorCode = 'invalid' | 'forbidden' | 'unavailable' | 'already_published'
 
 export const jobOfferPublishMessages: Record<JobOfferPublishErrorCode, string> = {
   invalid: 'Certaines informations ont été refusées. Vérifiez-les puis réessayez.',
-  forbidden: 'Votre compte n’est pas autorisé à publier des offres. Contactez l’équipe Mongulu pour en faire la demande.',
-  unavailable: 'L’offre n’a pas été publiée. Vos informations sont conservées : vérifiez votre connexion et réessayez.',
+  forbidden: 'Votre compte n’est pas autorisé à publier des offres.',
+  unavailable: 'La publication n’a pas pu être confirmée. Votre saisie est conservée. Vérifiez votre connexion puis réessayez.',
+  already_published: 'Une version précédente est déjà publiée. Votre brouillon est conservé. Retrouvez l’offre dans Mes offres.',
 }
 
 function publishErrorCode(error: { code?: string }): JobOfferPublishErrorCode {
@@ -124,9 +137,38 @@ export interface JobOfferAttempt {
   authorId: string
 }
 
-async function findOwnOffer(client: SupabaseClient, { id, authorId }: JobOfferAttempt): Promise<JobOfferPublishResult> {
-  const { data, error } = await client.from('job_offers').select().eq('id', id).eq('author_id', authorId).maybeSingle()
-  return !error && data ? { ok: true, offer: data as JobOfferRecord } : { ok: false, code: 'unavailable' }
+/** La tentative de publication correspond aux valeurs enregistrées en base. */
+export function jobOfferPayload(input: JobOfferInput) {
+  return {
+    type: input.type,
+    title: input.title.trim(),
+    company: input.company.trim(),
+    location: input.location.trim(),
+    description: input.description.trim(),
+    apply_url: input.applyUrl.trim() || null,
+    apply_email: input.applyEmail.trim() || null,
+  }
+}
+
+type JobOfferPayload = ReturnType<typeof jobOfferPayload>
+
+async function authorizationForAuthor(client: SupabaseClient, authorId: string): Promise<string | null> {
+  const { data: { session }, error } = await client.auth.getSession()
+  if (error || session?.user.id !== authorId || !session.access_token) return null
+  return `Bearer ${session.access_token}`
+}
+
+function acceptedOffer(offer: JobOfferRecord | null, attempt: JobOfferAttempt, payload: JobOfferPayload): JobOfferPublishResult {
+  if (offer?.id !== attempt.id || offer.author_id !== attempt.authorId) return { ok: false, code: 'unavailable' }
+  // Le même identifiant peut avoir abouti avant la reprise d’un brouillon dont la saisie a changé.
+  const sameVersion = Object.entries(payload).every(([field, value]) => offer[field as keyof JobOfferPayload] === value)
+  return sameVersion ? { ok: true, offer } : { ok: false, code: 'already_published' }
+}
+
+async function findOwnOffer(client: SupabaseClient, attempt: JobOfferAttempt, authorization: string, payload: JobOfferPayload): Promise<JobOfferPublishResult> {
+  const { data, error } = await client.from('job_offers').select().eq('id', attempt.id).eq('author_id', attempt.authorId)
+    .setHeader('Authorization', authorization).maybeSingle()
+  return error ? { ok: false, code: 'unavailable' } : acceptedOffer(data as JobOfferRecord | null, attempt, payload)
 }
 
 /**
@@ -137,21 +179,18 @@ export async function publishJobOffer(client: SupabaseClient | null, input: JobO
   if (Object.keys(validateJobOffer(input)).length > 0) return { ok: false, code: 'invalid' }
   if (!client) return { ok: false, code: 'unavailable' }
   try {
+    const payload = jobOfferPayload(input)
+    const authorization = await authorizationForAuthor(client, attempt.authorId)
+    if (!authorization) return { ok: false, code: 'unavailable' }
+    // L’en-tête lie l’insertion et sa vérification au compte qui a lancé cette tentative.
     const { data, error } = await client.from('job_offers').insert({
       id: attempt.id,
-      type: input.type,
-      title: input.title.trim(),
-      company: input.company.trim(),
-      location: input.location.trim(),
-      description: input.description.trim(),
-      apply_url: input.applyUrl.trim() || null,
-      apply_email: input.applyEmail.trim() || null,
-    }).select().single()
+      ...payload,
+    }).select().setHeader('Authorization', authorization).single()
     // 23505 : l'offre de cet identifiant existe déjà, publiée par une tentative précédente.
-    if (error?.code === '23505') return await findOwnOffer(client, attempt)
+    if (error?.code === '23505') return await findOwnOffer(client, attempt, authorization, payload)
     if (error) return { ok: false, code: publishErrorCode(error) }
-    if (!data) return { ok: false, code: 'unavailable' }
-    return { ok: true, offer: data as JobOfferRecord }
+    return acceptedOffer(data as JobOfferRecord | null, attempt, payload)
   }
   catch {
     return { ok: false, code: 'unavailable' }

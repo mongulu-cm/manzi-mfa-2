@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 
 const loadJobOffer = vi.fn()
 const loadJobOffers = vi.fn()
+const loadOwnJobOffers = vi.fn()
 const captureMessage = vi.fn()
 vi.mock('@sentry/nuxt', () => ({ captureMessage }))
-vi.mock('../../apps/plateforme/app/utils/job-board', () => ({ loadJobOffer, loadJobOffers }))
+vi.mock('../../apps/plateforme/app/utils/job-board', () => ({ loadJobOffer, loadJobOffers, loadOwnJobOffers }))
 
-const { useJobOffer, useJobOffers } = await import('../../apps/plateforme/app/composables/useJobOffers')
+const { useJobListFocus, useJobOffer, useJobOffers, useOwnJobOffers, useOwnedJobOfferRoute } = await import('../../apps/plateforme/app/composables/useJobOffers')
 
 /** Promesse résolue ou rejetée à la main, pour ordonner les réponses. */
 function deferred<T>() {
@@ -22,6 +23,7 @@ function deferred<T>() {
 
 beforeEach(() => {
   vi.stubGlobal('ref', ref)
+  vi.stubGlobal('shallowRef', shallowRef)
   vi.stubGlobal('useNuxtApp', () => ({ $supabase: {} }))
 })
 afterEach(() => {
@@ -93,5 +95,46 @@ describe('useJobOffers', () => {
     await load(null)
     expect(status.value).toBe('error')
     expect(captureMessage).toHaveBeenCalledWith('job_offers_unavailable', { level: 'warning' })
+  })
+})
+
+describe('useOwnJobOffers', () => {
+  it('écarte les offres de la session précédente même si sa réponse arrive plus tard', async () => {
+    const previous = deferred<unknown[]>()
+    const { offers, status, load } = useOwnJobOffers()
+    loadOwnJobOffers.mockResolvedValueOnce([{ id: 'ancienne' }])
+    await load('ancien-compte')
+    expect(offers.value).toEqual([{ id: 'ancienne' }])
+
+    loadOwnJobOffers.mockReturnValueOnce(previous.promise).mockResolvedValueOnce([{ id: 'nouvelle' }])
+    const first = load('ancien-compte')
+    const second = load('nouveau-compte')
+    expect(offers.value).toEqual([])
+    await second
+    previous.resolve([{ id: 'ancienne' }])
+    await first
+    expect(offers.value).toEqual([{ id: 'nouvelle' }])
+    expect(status.value).toBe('ready')
+  })
+})
+
+describe('useJobListFocus', () => {
+  it('partage la carte à focaliser entre le détail et la liste', () => {
+    const states = new Map<string, ReturnType<typeof ref>>()
+    vi.stubGlobal('useState', (key: string, initial: () => unknown) => {
+      if (!states.has(key)) states.set(key, ref(initial()))
+      return states.get(key)
+    })
+    const focus = useJobListFocus()
+    expect(focus.value).toBeNull()
+    const target = { path: '/offres' as const, offerId: 'stage' }
+    focus.value = target
+    expect(useJobListFocus().value).toEqual(target)
+
+    const owned = useOwnedJobOfferRoute()
+    expect(owned.value).toBeNull()
+    owned.value = '/offres/stage?depuis=mes-offres'
+    expect(useOwnedJobOfferRoute().value).toBe(owned.value)
+    expect(useJobListFocus().value).toEqual(target)
   })
 })

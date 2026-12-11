@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  JOB_BOARD_COLUMNS, JOB_OFFER_DETAIL_COLUMNS, applyAction, isJobOfferAuthor, publishedAgo, publishedDate, isJobOfferType, jobOfferTypeLabel,
-  loadJobOffer, loadJobOffers, parseTypeFilter,
+  JOB_BOARD_COLUMNS, JOB_OFFER_DETAIL_COLUMNS, OWN_JOB_OFFER_COLUMNS, applyActions, isJobOfferAuthor, jobOfferLink, jobOfferReportLink,
+  publishedAgo, publishedDate, jobOfferTypeLabel, loadJobOffer, loadJobOffers, loadOwnJobOffers, parseTypeFilter,
+  type JobOffer,
 } from '../../apps/plateforme/app/utils/job-board'
+import { isJobOfferType } from '../../apps/plateforme/app/utils/job-offers'
 
 const ID = '8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11'
+const AUTHOR_ID = 'a0000000-0000-0000-0000-000000000001'
+const OTHER_AUTHOR_ID = 'a0000000-0000-0000-0000-000000000002'
 
 /** Faux client : enregistre la chaîne d'appels et renvoie le résultat donné. */
 function fakeClient(result: { data: unknown, error: unknown }) {
   const calls: [string, ...unknown[]][] = []
   const builder: Record<string, unknown> = {}
-  for (const method of ['select', 'eq', 'order', 'maybeSingle']) {
+  for (const method of ['select', 'eq', 'or', 'order', 'maybeSingle']) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args])
       return method === 'order' || method === 'maybeSingle' ? Promise.resolve(result) : builder
@@ -39,32 +43,53 @@ describe('Job Board : types d’offre', () => {
     expect(parseTypeFilter('autre')).toBeNull()
     expect(parseTypeFilter(undefined)).toBeNull()
   })
+
+  it('préserve le filtre ou le retour vers Mes offres dans le lien vers le détail', () => {
+    const path = `/offres/${ID}`
+    expect(jobOfferLink(ID, null, false)).toEqual({ path, query: {} })
+    expect(jobOfferLink(ID, 'stage', false)).toEqual({ path, query: { type: 'stage' } })
+    expect(jobOfferLink(ID, null, true)).toEqual({ path, query: { depuis: 'mes-offres' } })
+  })
 })
 
 describe('action de candidature', () => {
-  it('préfère un lien HTTPS', () => {
-    expect(applyAction({ apply_url: 'https://jobs.example.test/123', apply_email: 'rh@example.test' }))
-      .toEqual({ href: 'https://jobs.example.test/123', external: true, label: 'jobs.example.test' })
+  it('propose les deux canaux quand le site HTTPS et l’e-mail sont valides', () => {
+    expect(applyActions({ apply_url: 'https://jobs.example.test/123', apply_email: 'rh@example.test' })).toEqual([
+      { href: 'https://jobs.example.test/123', external: true, label: 'jobs.example.test' },
+      { href: 'mailto:rh@example.test', external: false, label: 'rh@example.test' },
+    ])
   })
 
   it('se replie sur l’email si le lien est invalide ou non sûr', () => {
-    const email = { href: 'mailto:rh@example.test', external: false, label: 'rh@example.test' }
-    expect(applyAction({ apply_url: 'http://jobs.example.test', apply_email: ' rh@example.test ' })).toEqual(email)
-    expect(applyAction({ apply_url: 'https://user:pass@jobs.example.test', apply_email: 'rh@example.test' })).toEqual(email)
-    expect(applyAction({ apply_url: 'javascript:alert(1)', apply_email: 'rh@example.test' })).toEqual(email)
-    expect(applyAction({ apply_url: 'pas une url', apply_email: 'rh@example.test' })).toEqual(email)
+    const email = [{ href: 'mailto:rh@example.test', external: false, label: 'rh@example.test' }]
+    expect(applyActions({ apply_url: 'http://jobs.example.test', apply_email: ' rh@example.test ' })).toEqual(email)
+    expect(applyActions({ apply_url: 'https://user:pass@jobs.example.test', apply_email: 'rh@example.test' })).toEqual(email)
+    expect(applyActions({ apply_url: 'javascript:alert(1)', apply_email: 'rh@example.test' })).toEqual(email)
+    expect(applyActions({ apply_url: 'pas une url', apply_email: 'rh@example.test' })).toEqual(email)
   })
 
   it('ne propose rien sans donnée valide', () => {
-    expect(applyAction({ apply_url: null, apply_email: null })).toBeNull()
-    expect(applyAction({ apply_url: null, apply_email: 'rh@example.test?cc=autre@x.test' })).toBeNull()
-    expect(applyAction({ apply_url: null, apply_email: 'rh@example.test?subject=x' })).toBeNull()
-    expect(applyAction({ apply_url: null, apply_email: 'invalide' })).toBeNull()
+    expect(applyActions({ apply_url: null, apply_email: null })).toEqual([])
+    expect(applyActions({ apply_url: null, apply_email: 'rh@example.test?cc=autre@x.test' })).toEqual([])
+    expect(applyActions({ apply_url: null, apply_email: 'rh@example.test?subject=x' })).toEqual([])
+    expect(applyActions({ apply_url: null, apply_email: 'invalide' })).toEqual([])
   })
 
   it('accepte un % comme la base et l’encode dans le lien', () => {
-    expect(applyAction({ apply_url: null, apply_email: 'rh%paris@example.test' }))
-      .toEqual({ href: 'mailto:rh%25paris@example.test', external: false, label: 'rh%paris@example.test' })
+    expect(applyActions({ apply_url: null, apply_email: 'rh%paris@example.test' }))
+      .toEqual([{ href: 'mailto:rh%25paris@example.test', external: false, label: 'rh%paris@example.test' }])
+  })
+})
+
+describe('signalement d’une offre', () => {
+  it('préremplit le titre et la référence dans le corps du message', () => {
+    const title = 'Développeur & data ?'
+    const link = new URL(jobOfferReportLink({ id: ID, title }))
+    expect(link.protocol).toBe('mailto:')
+    expect(link.pathname).toBe('collectif@mongulu.cm')
+    expect(link.searchParams.get('body')).toContain(title)
+    expect(link.searchParams.get('body')).toContain(ID)
+    expect(link.searchParams.size).toBe(2)
   })
 })
 
@@ -86,7 +111,17 @@ describe('date de publication', () => {
 })
 
 describe('chargement des offres', () => {
-  const offer = { id: ID, type: 'stage', title: 'Stage DevOps' }
+  const offer: JobOffer = {
+    id: ID,
+    type: 'stage',
+    title: 'Stage DevOps',
+    company: 'Entreprise Exemple',
+    location: 'Douala',
+    description: 'Automatisation des déploiements et supervision.',
+    apply_url: null,
+    apply_email: 'stages@example.test',
+    created_at: '2026-12-08T00:00:00Z',
+  }
 
   it('lit uniquement les offres actives, les plus récentes d’abord', async () => {
     const { client, calls } = fakeClient({ data: [offer], error: null })
@@ -105,6 +140,26 @@ describe('chargement des offres', () => {
     expect(calls).toContainEqual(['eq', 'type', 'stage'])
   })
 
+  it('liste les annonces de l’auteur sans exclure les offres fermées ou retirées', async () => {
+    const authorId = 'auteur'
+    const closed = { ...offer, status: 'closed' }
+    const { client, calls } = fakeClient({ data: [closed], error: null })
+    await expect(loadOwnJobOffers(client, authorId)).resolves.toEqual([closed])
+    expect(calls).toEqual([
+      ['from', 'job_offers'],
+      ['select', OWN_JOB_OFFER_COLUMNS],
+      ['eq', 'author_id', authorId],
+      ['order', 'created_at', { ascending: false }],
+    ])
+  })
+
+  it('n’interroge pas les offres personnelles avant de connaître l’auteur', async () => {
+    const { client, calls } = fakeClient({ data: [offer], error: null })
+    await expect(loadOwnJobOffers(client, null)).resolves.toEqual([])
+    await expect(loadJobOffer(client, ID, null)).resolves.toBeNull()
+    expect(calls).toEqual([])
+  })
+
   it('signale une erreur sans détail', async () => {
     await expect(loadJobOffers(null, null)).rejects.toThrow('job_offers_unavailable')
     const { client } = fakeClient({ data: null, error: { message: 'permission denied' } })
@@ -119,8 +174,25 @@ describe('chargement des offres', () => {
     expect(calls).toContainEqual(['eq', 'status', 'active'])
   })
 
+  it('charge une annonce inactive uniquement dans le détail de son auteur', async () => {
+    const withdrawn = { ...offer, author_id: AUTHOR_ID, status: 'withdrawn' }
+    const { client, calls } = fakeClient({ data: withdrawn, error: null })
+    await expect(loadJobOffer(client, ID, AUTHOR_ID)).resolves.toEqual(withdrawn)
+    expect(calls).toContainEqual(['or', `status.eq.active,author_id.eq.${AUTHOR_ID}`])
+    expect(calls).not.toContainEqual(['eq', 'status', 'active'])
+  })
+
+  it('ouvre une offre active d’un autre membre depuis un lien de gestion copié', async () => {
+    const active = { ...offer, author_id: OTHER_AUTHOR_ID, status: 'active' as const }
+    const { client, calls } = fakeClient({ data: active, error: null })
+    const result = await loadJobOffer(client, ID, AUTHOR_ID)
+    expect(result).toEqual(active)
+    expect(isJobOfferAuthor(result, AUTHOR_ID)).toBe(false)
+    expect(calls).toContainEqual(['or', `status.eq.active,author_id.eq.${AUTHOR_ID}`])
+  })
+
   it('reconnaît l’auteur de l’offre, et lui seul', () => {
-    const detail = { ...offer, author_id: 'auteur' }
+    const detail = { ...offer, author_id: 'auteur', status: 'active' as const }
     expect(JOB_BOARD_COLUMNS).not.toContain('author_id')
     expect(JOB_OFFER_DETAIL_COLUMNS).toContain('author_id')
     expect(isJobOfferAuthor(detail, 'auteur')).toBe(true)

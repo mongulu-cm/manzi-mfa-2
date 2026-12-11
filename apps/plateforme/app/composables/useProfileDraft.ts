@@ -1,10 +1,26 @@
-import { emptyDraft, profileDraftStateKey, profileDraftStorage, readDraft, writeDraft, type ProfileDraft } from '../utils/profile-draft'
+import { ref, watch, type Ref } from 'vue'
+import { clearProfileDraft, emptyDraft, profileDraftStateKey, profileDraftStorage, readDraft, writeDraft, type ProfileDraft } from '../utils/profile-draft'
 
-/** Brouillon du profil : en mémoire, recopié en sessionStorage, jamais envoyé avant la fin. */
-export function useProfileDraft(userId: string, prefill: { displayName?: string | null }) {
-  const draft = useState<ProfileDraft>(profileDraftStateKey(userId), () => readDraft(profileDraftStorage(), userId) ?? emptyDraft(prefill))
+/** Charge le brouillon du compte courant avant de pouvoir écrire pour ce compte. */
+export function useProfileDraft(userId: Readonly<Ref<string | undefined>>, prefill: () => { displayName?: string | null }) {
+  const nuxtApp = useNuxtApp()
+  const draft = ref<ProfileDraft>(emptyDraft())
+  watch(userId, (id) => {
+    if (id) {
+      nuxtApp.runWithContext(() => {
+        draft.value = useState(profileDraftStateKey(id), () => readDraft(profileDraftStorage(), id) ?? emptyDraft(prefill())).value
+      })
+    }
+    else draft.value = emptyDraft()
+  }, { immediate: true, flush: 'sync' })
+
   watch(draft, (value) => {
-    if (value) writeDraft(profileDraftStorage(), userId, value)
-  }, { deep: true })
-  return draft
+    if (userId.value) writeDraft(profileDraftStorage(), userId.value, value)
+  }, { deep: true, flush: 'sync' })
+  function clear(id: string) {
+    clearProfileDraft(profileDraftStorage(), id)
+    nuxtApp.runWithContext(() => clearNuxtState(profileDraftStateKey(id)))
+  }
+
+  return { draft, clear }
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import {
   canPublishJobOffers,
   emptyJobOffer,
   jobOfferMessages,
+  jobOfferPayload,
   publishJobOffer,
   deleteOwnJobOffer,
   validateJobOffer,
@@ -21,12 +22,26 @@ const valid: JobOfferInput = {
 }
 
 const attempt = { id: 'o1', authorId: 'u1' }
+const persistedOffer = { ...jobOfferPayload(valid), id: attempt.id, author_id: attempt.authorId, status: 'active' }
+
+function sessionFor(id: string, token: string): Session {
+  return {
+    access_token: token,
+    refresh_token: 'test-refresh-token',
+    expires_in: 3600,
+    token_type: 'bearer',
+    user: { id, app_metadata: {}, user_metadata: {}, aud: 'authenticated', created_at: '2026-01-01T00:00:00Z' },
+  }
+}
 
 function clientReturning(result: { data?: unknown, error?: { code?: string } | null } | Error) {
   const single = vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve({ data: null, error: null, ...result })))
-  const insert = vi.fn(() => ({ select: () => ({ single }) }))
+  const setHeader = vi.fn(() => ({ single }))
+  const insert = vi.fn(() => ({ select: () => ({ setHeader }) }))
   const from = vi.fn(() => ({ insert }))
-  return { client: { from } as unknown as SupabaseClient, from, insert }
+  const session = sessionFor(attempt.authorId, 'test-author-token')
+  const getSession = vi.fn(async (): Promise<{ data: { session: Session }, error: null }> => ({ data: { session }, error: null }))
+  return { client: { from, auth: { getSession } } as unknown as SupabaseClient, from, insert, getSession, setHeader }
 }
 
 describe('validateJobOffer', () => {
@@ -98,11 +113,11 @@ describe('canPublishJobOffers', () => {
 
 describe('publishJobOffer', () => {
   it('envoie des valeurs nettoyées sans auteur ni état', async () => {
-    const offer = { id: 'o1', title: valid.title, status: 'active' }
-    const { client, from, insert } = clientReturning({ data: offer })
+    const { client, from, insert, setHeader } = clientReturning({ data: persistedOffer })
     const result = await publishJobOffer(client, { ...valid, title: `  ${valid.title} `, applyEmail: '  ' }, attempt)
-    expect(result).toEqual({ ok: true, offer })
+    expect(result).toEqual({ ok: true, offer: persistedOffer })
     expect(from).toHaveBeenCalledWith('job_offers')
+    expect(setHeader).toHaveBeenCalledWith('Authorization', 'Bearer test-author-token')
     expect(insert).toHaveBeenCalledWith({
       id: 'o1',
       type: 'alternance',
@@ -121,28 +136,48 @@ describe('publishJobOffer', () => {
     expect(from).not.toHaveBeenCalled()
   })
 
+  it('n’envoie aucune offre si la session correspond à un autre membre', async () => {
+    const { client, from, getSession } = clientReturning({ data: persistedOffer })
+    getSession.mockResolvedValue({ data: { session: sessionFor('u2', 'test-other-token') }, error: null })
+    expect(await publishJobOffer(client, valid, attempt)).toEqual({ ok: false, code: 'unavailable' })
+    expect(from).not.toHaveBeenCalled()
+  })
+
   it.each([
     [{ error: { code: '42501' } }, 'forbidden'],
     [{ error: { code: '23514' } }, 'invalid'],
     [{ error: { code: '22001' } }, 'invalid'],
     [{ error: { code: 'PGRST301' } }, 'unavailable'],
     [{ data: null }, 'unavailable'],
+    [{ data: { ...persistedOffer, author_id: 'u2' } }, 'unavailable'],
     [new Error('network'), 'unavailable'],
   ] as const)('traduit l’échec %j en %s', async (response, code) => {
     const { client } = clientReturning(response as never)
     expect(await publishJobOffer(client, valid, attempt)).toEqual({ ok: false, code })
   })
 
-  it('retrouve l’offre déjà publiée quand une nouvelle tentative réutilise son identifiant', async () => {
-    const offer = { id: 'o1', title: valid.title, status: 'active' }
-    const maybeSingle = vi.fn(() => Promise.resolve({ data: offer, error: null }))
-    const eqAuthor = vi.fn(() => ({ maybeSingle }))
-    const eq = vi.fn(() => ({ eq: eqAuthor }))
-    const single = vi.fn(() => Promise.resolve({ data: null, error: { code: '23505' } }))
-    const from = vi.fn(() => ({ insert: () => ({ select: () => ({ single }) }), select: () => ({ eq }) }))
-    const client = { from } as unknown as SupabaseClient
-    expect(await publishJobOffer(client, valid, attempt)).toEqual({ ok: true, offer })
-    expect(eq).toHaveBeenCalledWith('id', 'o1')
+  it.each([
+    [persistedOffer, { ok: true, offer: persistedOffer }],
+    [{ ...persistedOffer, title: 'Version précédente' }, { ok: false, code: 'already_published' }],
+  ])('vérifie la version publiée après un changement de session %#', async (offer, expected) => {
+    const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'POST' ? Response.json({ code: '23505' }, { status: 409 }) : Response.json([offer]))
+    const client = createClient('https://supabase.test.invalid', 'sb_publishable_fixture', {
+      global: { fetch },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+    vi.spyOn(client.auth, 'getSession')
+      .mockResolvedValueOnce({ data: { session: sessionFor(attempt.authorId, 'test-author-token') }, error: null })
+      .mockResolvedValue({ data: { session: sessionFor('u2', 'test-other-token') }, error: null })
+
+    await expect(publishJobOffer(client, valid, attempt)).resolves.toEqual(expected)
+    expect(fetch.mock.calls.map(([, init]) => [init?.method, new Headers(init?.headers).get('Authorization')])).toEqual([
+      ['POST', 'Bearer test-author-token'],
+      ['GET', 'Bearer test-author-token'],
+    ])
+    const lookup = new URL(String(fetch.mock.calls[1]![0]))
+    expect(lookup.searchParams.get('id')).toBe('eq.o1')
+    expect(lookup.searchParams.get('author_id')).toBe('eq.u1')
   })
 
   it('signale une plateforme sans client Supabase', async () => {

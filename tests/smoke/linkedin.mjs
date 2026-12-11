@@ -17,7 +17,7 @@ page.setDefaultTimeout(15_000)
 let stage = 'ouverture'
 
 async function platformScreen(pathname) {
-  if (pathname === '/') return 'ready'
+  if (['/offres', '/onboarding', '/profil'].includes(pathname)) return 'ready'
   if (pathname !== '/login') return 'waiting'
   if (await page.getByRole('alert').count()) throw new Error('oauth_failed')
   return 'waiting'
@@ -45,6 +45,11 @@ function notifyManual(state) {
   console.log('Intervention humaine possible dans le navigateur : autorisation LinkedIn ou validation de sécurité. Le test attend ; il ne clique pas ces contrôles.')
   state.notified = true
 }
+async function waitForMemberScreen() {
+  await page.getByRole('button', { name: 'Menu du compte' }).waitFor()
+  const offers = page.getByRole('heading', { level: 1, name: 'Offres', exact: true })
+  await offers.or(page.locator('#onboarding-step-title')).first().waitFor()
+}
 async function linkedinStep(state) {
   if (await page.getByText('The redirect_uri does not match the registered value', { exact: true }).count()) {
     console.error('Le callback Supabase doit être enregistré dans LinkedIn Developers.')
@@ -60,14 +65,19 @@ async function connect() {
   while (Date.now() < deadline) {
     const step = await screen()
     if (step === 'ready') {
-      await page.getByRole('button', { name: 'Se déconnecter', exact: true }).waitFor()
-      await page.locator('main dd').waitFor()
+      await waitForMemberScreen()
       return
     }
     if (step === 'linkedin') await linkedinStep(state)
     await page.waitForTimeout(1000)
   }
   throw new Error('manual_validation_timeout')
+}
+
+async function disconnect() {
+  await page.getByRole('button', { name: 'Menu du compte' }).click()
+  await page.getByRole('menuitem', { name: 'Se déconnecter', exact: true }).click()
+  await page.waitForURL(`${appUrl}/login`)
 }
 
 async function validateAccount(initialProvider) {
@@ -117,16 +127,13 @@ try {
   const account = await validateAccount()
   stage = 'restauration'
   await page.reload()
-  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).waitFor()
-  await page.locator('main dd').waitFor()
+  await waitForMemberScreen()
   assert.equal((await validateAccount(account.values)).id, account.id)
-  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click()
-  await page.waitForURL(`${appUrl}/login`)
+  await disconnect()
   stage = 'reconnexion'
   await connect()
   assert.equal((await validateAccount(account.values)).id, account.id)
-  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click()
-  await page.waitForURL(`${appUrl}/login`)
+  await disconnect()
   console.log('Smoke LinkedIn réel réussi : même compte et profil, session restaurée, déconnexion vérifiée.')
 }
 catch {

@@ -1,28 +1,42 @@
 <script setup lang="ts">
 import type { FormError, FormErrorEvent } from '@nuxt/ui'
-import { JOB_OFFER_LIMITS, JOB_OFFER_TYPES, validateJobOffer, type JobOfferInput, type JobOfferType } from '../../utils/job-offers'
+import { focusFirstFormError, toFormErrors } from '../../utils/form-errors'
+import { JOB_OFFER_LIMITS, JOB_OFFER_TYPES, jobOfferBounds, jobOfferTextLength, validateJobOffer, type JobOfferInput, type JobOfferType } from '../../utils/job-offers'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   loading?: boolean
   error?: string
 }>(), { loading: false, error: '' })
 const model = defineModel<JobOfferInput>({ required: true })
 const emit = defineEmits<{ submit: [] }>()
 
-const card = { root: 'bg-white ring-(--mongulu-divider)', body: 'space-y-5 p-5 sm:p-8' }
-// Boutons radio simples, comme la maquette : le libellé suffit.
+const card = { root: 'bg-white ring-(--mongulu-divider)', body: 'space-y-5 p-4 sm:p-8' }
 const contractTypes = JOB_OFFER_TYPES.map(({ value, label }) => ({ value, label }))
+const contractGroupId = useId()
+const errorId = useId()
+const contractRadio = {
+  fieldset: 'gap-2',
+  legend: 'mb-2 text-sm font-semibold',
+  item: 'min-h-11 min-w-11 cursor-pointer items-center px-3 py-1.5 has-focus-visible:ring-2 has-focus-visible:ring-primary',
+  base: 'ring-default',
+}
 
-const descriptionLength = computed(() => Array.from(model.value.description.trim()).length)
+const descriptionRange = `${jobOfferBounds(JOB_OFFER_LIMITS.description)}.`
+const descriptionLength = computed(() => jobOfferTextLength(model.value.description))
+
+watch(() => props.error, (error) => {
+  if (error) document.getElementById(errorId)?.focus()
+}, { flush: 'post' })
 
 // Les mêmes règles que la base : une offre invalide n'est jamais envoyée.
 function validate(): FormError[] {
-  return Object.entries(validateJobOffer(model.value)).map(([name, message]) => ({ name, message }))
+  return toFormErrors(validateJobOffer(model.value))
 }
 
-function focusFirstError(event: FormErrorEvent) {
-  const id = event.errors.find(error => error.id)?.id
-  if (id) document.getElementById(id)?.focus()
+async function focusFirstError(event: FormErrorEvent) {
+  const errors = event.errors.map(error => error.name === 'type' ? { ...error, id: contractGroupId } : error)
+  await nextTick()
+  focusFirstFormError({ ...event, errors })
 }
 </script>
 
@@ -30,9 +44,11 @@ function focusFirstError(event: FormErrorEvent) {
   <UForm
     :state="model"
     :validate="validate"
-    :validate-on="['blur']"
+    :validate-on="['blur', 'change']"
+    :disabled="loading"
     :loading-auto="false"
     class="space-y-6"
+    novalidate
     @submit="emit('submit')"
     @error="focusFirstError"
   >
@@ -76,13 +92,20 @@ function focusFirstError(event: FormErrorEvent) {
         required
       >
         <URadioGroup
+          :id="contractGroupId"
+          :aria-labelledby="`${contractGroupId}-label`"
           :model-value="model.type ?? undefined"
-          legend="Type de contrat"
           :items="contractTypes"
+          variant="card"
           orientation="horizontal"
-          :ui="{ fieldset: 'flex flex-wrap gap-x-6 gap-y-3', legend: 'mb-2 text-sm font-medium text-default', item: 'min-h-11 items-center' }"
+          :ui="contractRadio"
+          required
           @update:model-value="model.type = $event as JobOfferType"
-        />
+        >
+          <template #legend>
+            <span :id="`${contractGroupId}-label`">Type de contrat</span>
+          </template>
+        </URadioGroup>
       </UFormField>
     </UCard>
     <UCard :ui="card">
@@ -97,7 +120,7 @@ function focusFirstError(event: FormErrorEvent) {
       <UFormField
         name="location"
         label="Ville / Pays"
-        help="Indiquez « à distance » si le poste l’est entièrement."
+        help="Poste entièrement à distance ? Indiquez « à distance »."
         required
       >
         <UInput
@@ -120,7 +143,8 @@ function focusFirstError(event: FormErrorEvent) {
       <UFormField
         name="description"
         label="Description du poste"
-        :help="`${descriptionLength} / ${JOB_OFFER_LIMITS.description[1]} caractères.`"
+        :description="descriptionRange"
+        :help="`${descriptionLength.toLocaleString('fr-FR')} caractères saisis`"
         required
       >
         <UTextarea
@@ -142,14 +166,14 @@ function focusFirstError(event: FormErrorEvent) {
           />
           Candidater
         </h2>
-        <p class="m-0 text-muted">
-          Renseignez au moins un lien ou une adresse e-mail.
+        <p class="m-0 text-pretty text-muted">
+          Indiquez un lien, une adresse e-mail ou les deux.
         </p>
       </div>
       <UFormField
         name="applyUrl"
         label="Lien de candidature"
-        hint="Facultatif si une adresse e-mail est indiquée"
+        hint="Facultatif"
       >
         <UInput
           v-model="model.applyUrl"
@@ -165,7 +189,7 @@ function focusFirstError(event: FormErrorEvent) {
       <UFormField
         name="applyEmail"
         label="Adresse e-mail de candidature"
-        hint="Facultatif si un lien est indiqué"
+        hint="Facultatif"
       >
         <UInput
           v-model="model.applyEmail"
@@ -182,12 +206,14 @@ function focusFirstError(event: FormErrorEvent) {
       color="neutral"
       variant="outline"
       icon="i-lucide-shield-check"
-      title="Votre offre est visible par les membres dès sa publication."
-      description="Vous pourrez la supprimer à tout moment."
+      title="Votre offre sera visible dès sa publication."
+      description="Vous pourrez la supprimer depuis Mes offres."
     />
     <UAlert
       v-if="error"
+      :id="errorId"
       role="alert"
+      tabindex="-1"
       color="error"
       variant="soft"
       :title="error"

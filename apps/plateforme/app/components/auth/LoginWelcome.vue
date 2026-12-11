@@ -1,6 +1,6 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ siteUrl: string, loading?: boolean, unavailable?: boolean, error?: string }>(), {
-  loading: false, unavailable: false, error: '',
+withDefaults(defineProps<{ siteUrl: string, continuing?: boolean, loading?: boolean, unavailable?: boolean, error?: string }>(), {
+  continuing: false, loading: false, unavailable: false, error: '',
 })
 const emit = defineEmits<{ connect: [] }>()
 </script>
@@ -16,9 +16,6 @@ const emit = defineEmits<{ connect: [] }>()
         :to="siteUrl"
         external
       />
-      <p class="text-muted">
-        Accédez à votre espace de mentorat et construisez votre avenir technologique.
-      </p>
     </header>
 
     <main
@@ -38,7 +35,7 @@ const emit = defineEmits<{ connect: [] }>()
             </h1>
           </template>
           <template #description>
-            Connectez-vous pour continuer
+            {{ continuing ? 'Retrouvez la page demandée après votre connexion.' : 'Accédez aux offres et à votre profil de mentorat.' }}
           </template>
           <template #providers>
             <UAlert
@@ -61,12 +58,6 @@ const emit = defineEmits<{ connect: [] }>()
               class="bg-white text-default"
               @click="emit('connect')"
             />
-            <div
-              v-if="$slots.install"
-              class="mt-3"
-            >
-              <slot name="install" />
-            </div>
             <p
               v-if="loading"
               id="login-progress"
@@ -77,9 +68,9 @@ const emit = defineEmits<{ connect: [] }>()
             </p>
             <p
               id="login-registration"
-              class="mt-3 text-center text-caption text-muted"
+              class="mt-3 text-center text-caption text-pretty text-muted"
             >
-              Votre première connexion crée automatiquement votre compte Manzi-mfa.
+              À votre première connexion, votre compte est créé automatiquement. Complétez ensuite votre profil pour accéder aux offres.
             </p>
           </template>
           <template #footer>
@@ -89,9 +80,8 @@ const emit = defineEmits<{ connect: [] }>()
                 class="mt-1 size-5 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <p class="text-caption text-muted">
-                Nous respectons votre vie privée. Nous recevons votre nom, votre photo et votre adresse e-mail
-                lorsqu’ils sont fournis par LinkedIn. Aucun contenu n’est publié sur votre compte.
+              <p class="text-caption text-pretty text-muted">
+                LinkedIn transmet votre nom, votre photo et votre e-mail s’ils sont disponibles. Aucun contenu n’est publié sur LinkedIn.
               </p>
             </div>
           </template>
@@ -100,6 +90,7 @@ const emit = defineEmits<{ connect: [] }>()
     </main>
 
     <footer class="space-y-4 text-center text-caption text-muted">
+      <slot name="install" />
       <nav
         aria-label="Liens utiles"
         class="flex flex-wrap justify-center gap-x-4 gap-y-2"

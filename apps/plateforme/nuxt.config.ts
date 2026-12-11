@@ -51,6 +51,10 @@ export default defineNuxtConfig({
     cloudflare: { deployConfig: true, nodeCompat: true },
   },
   eslint: { config: { stylistic: true } },
+  icon: {
+    serverBundle: { collections: ['lucide'] },
+    clientBundle: { scan: true },
+  },
   pwa: {
     // Une mise à jour attend la fermeture des onglets, sans interrompre OAuth.
     registerType: 'prompt',
