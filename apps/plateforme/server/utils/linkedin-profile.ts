@@ -19,11 +19,6 @@ export function linkedinImportToken(config: { apifyApiToken: string, supabaseSec
   return config.supabaseSecretKey.startsWith('sb_secret_') ? config.apifyApiToken.trim() || undefined : undefined
 }
 
-export function pendingLinkedInProfileError(profile: { is_onboarded: boolean, display_name: string | null } | null) {
-  if (profile?.is_onboarded) return { statusCode: 409, statusMessage: 'Profile already completed' }
-  if (!profile?.display_name?.trim()) return { statusCode: 422, statusMessage: 'Profile name is required' }
-}
-
 function validYear(year: unknown, current: number): year is number {
   return typeof year === 'number' && Number.isInteger(year) && year >= 1900 && year <= Math.floor(current / 12)
 }

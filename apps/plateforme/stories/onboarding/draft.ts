@@ -27,10 +27,10 @@ export const sampleSkills: TechSkill[] = [
 
 /** Rend un composant d'étape avec un brouillon réactif, comme la page /onboarding. */
 export function withDraft(component: Component) {
-  return (args: Record<string, unknown>) => defineComponent({
+  return (args: { modelValue: ProfileCompletionInput }) => defineComponent({
     setup() {
       // Les args Storybook sont des proxys : structuredClone les refuse.
-      const initial = args.modelValue as ProfileCompletionInput
+      const initial = args.modelValue
       const input = ref<ProfileCompletionInput>({ ...initial, skills: [...initial.skills] })
       return () => h(component, {
         ...args,

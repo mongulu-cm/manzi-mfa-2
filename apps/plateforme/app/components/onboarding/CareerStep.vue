@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { ProfileCompletionInput } from '../../../../../layers/mongulu/app/types/profile'
+import { ONBOARDING_FIELDS } from '../../utils/profile-draft'
+import ProfileVisibility from './ProfileVisibility.vue'
 import StepForm from './StepForm.vue'
 
 defineProps<{ headingId: string }>()
@@ -10,18 +12,18 @@ defineEmits<{ next: [], back: [] }>()
 <template>
   <StepForm
     :state="model"
-    :fields="['headline', 'yearsOfExperience', 'companyOrSchool', 'linkedinUrl']"
+    :fields="ONBOARDING_FIELDS.parcours"
     title="Parcours"
-    description="Votre parcours professionnel aide à proposer les bonnes mises en relation."
+    description="Ces informations servent à la mise en relation entre mentors et mentorés."
     :heading-id="headingId"
-    submit-label="Continuer vers l’expertise"
+    submit-label="Continuer vers les compétences"
     @next="$emit('next')"
     @back="$emit('back')"
   >
     <UFormField
       name="headline"
       label="Métier"
-      help="Ex. : Développeur Fullstack, Étudiant en informatique, Data Analyst."
+      help="Par exemple, développeuse web ou étudiant en informatique."
       required
     >
       <UInput
@@ -30,6 +32,7 @@ defineEmits<{ next: [], back: [] }>()
         autocomplete="organization-title"
         maxlength="120"
         class="w-full"
+        :ui="{ base: 'min-h-11' }"
       />
     </UFormField>
     <div class="grid gap-5 sm:grid-cols-2">
@@ -40,11 +43,15 @@ defineEmits<{ next: [], back: [] }>()
         required
       >
         <UInputNumber
-          v-model="model.yearsOfExperience"
+          :model-value="model.yearsOfExperience"
           :min="0"
           :max="70"
           :step="1"
+          :increment="false"
+          :decrement="false"
           class="w-full"
+          :ui="{ base: 'min-h-11' }"
+          @update:model-value="model.yearsOfExperience = $event ?? null"
         />
       </UFormField>
       <UFormField
@@ -58,6 +65,7 @@ defineEmits<{ next: [], back: [] }>()
           autocomplete="organization"
           maxlength="120"
           class="w-full"
+          :ui="{ base: 'min-h-11' }"
         />
       </UFormField>
     </div>
@@ -65,7 +73,7 @@ defineEmits<{ next: [], back: [] }>()
       name="linkedinUrl"
       label="Profil LinkedIn"
       hint="Facultatif"
-      help="Adresse complète, par exemple https://www.linkedin.com/in/votre-nom"
+      help="Indiquez l’adresse complète de votre profil, avec https://."
     >
       <UInput
         v-model="model.linkedinUrl"
@@ -73,13 +81,11 @@ defineEmits<{ next: [], back: [] }>()
         autocomplete="url"
         inputmode="url"
         class="w-full"
+        :ui="{ base: 'min-h-11' }"
       />
     </UFormField>
-    <UAlert
-      icon="i-lucide-info"
-      color="neutral"
-      variant="soft"
-      description="Ces informations servent à la mise en relation. Les membres connectés peuvent voir le profil complet d’un mentor actif. Votre e-mail et votre lien LinkedIn restent privés, tout comme le profil d’un mentoré."
-    />
+    <div class="border-t border-(--mongulu-divider) pt-4">
+      <ProfileVisibility :role="model.role" />
+    </div>
   </StepForm>
 </template>

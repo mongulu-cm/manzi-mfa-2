@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { FormError, FormErrorEvent } from '@nuxt/ui'
 import {
   validateProfileCompletion,
   type ProfileCompletionField,
   type ProfileCompletionInput,
 } from '../../../../../layers/mongulu/app/types/profile'
+import { focusFirstFormError, toFormErrors } from '../../utils/form-errors'
+import StepHeading from './StepHeading.vue'
 
 const props = withDefaults(defineProps<{
   state: ProfileCompletionInput
@@ -20,14 +21,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ next: [], back: [] }>()
 
 // Les mêmes règles servent à l'étape et à l'enregistrement final.
-function validate(): FormError[] {
-  const errors = validateProfileCompletion(props.state, { fields: props.fields, knownSkills: props.knownSkills })
-  return Object.entries(errors).map(([name, message]) => ({ name, message }))
-}
-
-function focusFirstError(event: FormErrorEvent) {
-  const id = event.errors.find(error => error.id)?.id
-  if (id) document.getElementById(id)?.focus()
+function validate() {
+  return toFormErrors(validateProfileCompletion(props.state, { fields: props.fields, knownSkills: props.knownSkills }))
 }
 </script>
 
@@ -37,32 +32,23 @@ function focusFirstError(event: FormErrorEvent) {
     :validate="validate"
     :validate-on="['blur']"
     :loading-auto="false"
-    class="space-y-6"
+    class="space-y-5"
     @submit="emit('next')"
-    @error="focusFirstError"
+    @error="focusFirstFormError"
   >
-    <header class="space-y-2 text-center">
-      <h2
-        :id="headingId"
-        tabindex="-1"
-        class="m-0 font-display text-3xl leading-tight font-bold text-default sm:text-4xl"
-      >
-        {{ title }}
-      </h2>
-      <p
-        v-if="description"
-        class="mx-auto text-muted"
-      >
-        {{ description }}
-      </p>
-    </header>
-    <UCard :ui="{ root: 'bg-white ring-(--mongulu-divider)', body: 'space-y-5 p-5 sm:p-8' }">
+    <StepHeading
+      :heading-id="headingId"
+      :title="title"
+      :description="description"
+    />
+    <slot name="before" />
+    <UCard :ui="{ root: 'rounded-2xl bg-default ring-(--mongulu-divider)', body: 'space-y-5 p-4 sm:p-6' }">
       <slot />
     </UCard>
     <slot name="after" />
     <div
-      class="flex flex-col-reverse gap-3 sm:flex-row"
-      :class="showBack ? 'sm:justify-between' : 'sm:justify-end'"
+      class="flex flex-wrap items-center gap-3"
+      :class="showBack ? 'justify-between' : 'justify-end'"
     >
       <UButton
         v-if="showBack"
@@ -71,13 +57,14 @@ function focusFirstError(event: FormErrorEvent) {
         icon="i-lucide-arrow-left"
         color="neutral"
         variant="outline"
+        size="lg"
         :disabled="loading"
         @click="emit('back')"
       />
       <UButton
         type="submit"
         :label="submitLabel"
-        trailing-icon="i-lucide-arrow-right"
+        size="lg"
         :loading="loading"
         :disabled="loading"
       />

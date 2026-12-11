@@ -1,57 +1,59 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import * as Sentry from '@sentry/nuxt'
-import { loadJobOffer, loadJobOffers, type JobOffer, type JobOfferDetail } from '../utils/job-board'
-import type { JobOfferType } from '../utils/job-offers'
+import { loadJobOffer, loadJobOffers, loadOwnJobOffers } from '../utils/job-board'
 
 type Status = 'loading' | 'ready' | 'error'
 
-/** Liste des offres actives (F-009) ; état local à la page, sans cache partagé. */
-export function useJobOffers() {
-  const offers = ref<JobOffer[]>([])
+function useJobQuery<Args extends unknown[], Result>(
+  query: (client: SupabaseClient | null, ...args: Args) => Promise<Result>,
+  empty: Result,
+  errorCode: string,
+) {
+  const { $supabase } = useNuxtApp()
+  const data = shallowRef<Result>(empty)
   const status = ref<Status>('loading')
   let requestId = 0
 
-  async function load(type: JobOfferType | null) {
+  async function load(...args: Args) {
     const current = ++requestId
     status.value = 'loading'
+    data.value = empty
     try {
-      const result = await loadJobOffers(useNuxtApp().$supabase, type)
-      // Une réponse arrivée après un changement de filtre est ignorée.
+      const result = await query($supabase, ...args)
+      // Une réponse arrivée après un changement de filtre ou de compte est ignorée.
       if (current !== requestId) return
-      offers.value = result
+      data.value = result
       status.value = 'ready'
     }
     catch {
       if (current !== requestId) return
       status.value = 'error'
-      Sentry.captureMessage('job_offers_unavailable', { level: 'warning' })
+      Sentry.captureMessage(errorCode, { level: 'warning' })
     }
   }
+  return { data, status, load }
+}
 
+/** Liste des offres actives, avec un état local à la page. */
+export function useJobOffers() {
+  const { data: offers, status, load } = useJobQuery(loadJobOffers, [], 'job_offers_unavailable')
   return { offers, status, load }
 }
 
-/** Détail d'une offre active ; null si elle n'est plus disponible. */
+export function useOwnJobOffers() {
+  const { data: offers, status, load } = useJobQuery(loadOwnJobOffers, [], 'own_job_offers_unavailable')
+  return { offers, status, load }
+}
+
 export function useJobOffer() {
-  const offer = ref<JobOfferDetail | null>(null)
-  const status = ref<Status>('loading')
-  let requestId = 0
-
-  async function load(id: string) {
-    const current = ++requestId
-    status.value = 'loading'
-    try {
-      const result = await loadJobOffer(useNuxtApp().$supabase, id)
-      // Une réponse pour une offre précédente est ignorée.
-      if (current !== requestId) return
-      offer.value = result
-      status.value = 'ready'
-    }
-    catch {
-      if (current !== requestId) return
-      status.value = 'error'
-      Sentry.captureMessage('job_offer_unavailable', { level: 'warning' })
-    }
-  }
-
+  const { data: offer, status, load } = useJobQuery(loadJobOffer, null, 'job_offer_unavailable')
   return { offer, status, load }
+}
+
+export function useJobListFocus() {
+  return useState<{ path: '/offres' | '/mes-offres', offerId?: string } | null>('job-list-focus', () => null)
+}
+
+export function useOwnedJobOfferRoute() {
+  return useState<string | null>('owned-job-offer-route', () => null)
 }

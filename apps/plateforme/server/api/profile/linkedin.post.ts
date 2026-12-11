@@ -1,109 +1,43 @@
-import { createSupabaseContext, fromSupabaseUrl, type SupabaseContext } from '@supabase/server'
 import { linkedinProfileUrl } from '../../../../../layers/mongulu/app/types/profile'
-import { fetchLinkedInProfile, linkedinImportToken, pendingLinkedInProfileError } from '../../utils/linkedin-profile'
+import type { LinkedInReviewResponse } from '../../../shared/types/linkedin-review'
+import { requireLinkedInImportUser, requirePendingLinkedInProfile, reserveLinkedInImport } from '../../utils/linkedin-profile-import'
+import { createLinkedInReviewReceipt } from '../../utils/linkedin-profile-review'
+import { fetchLinkedInProfile, linkedinImportToken } from '../../utils/linkedin-profile'
 
-type ImportEvent = Parameters<typeof getRequestURL>[0]
-
-function authenticatedUser(context: SupabaseContext | null) {
-  if (!context || !context.userClaims?.id) throw createError({ statusCode: 401, statusMessage: 'Authentication required' })
-  return { context, profileId: context.userClaims.id }
-}
-
-async function authenticate(event: ImportEvent) {
-  const config = useRuntimeConfig(event)
-  const token = linkedinImportToken(config)
+export default defineEventHandler(async (event): Promise<LinkedInReviewResponse> => {
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  const token = linkedinImportToken(useRuntimeConfig(event))
   if (!token) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
-  const authorization = getRequestHeader(event, 'authorization') ?? ''
-  const url = config.public.supabaseUrl
-  const { data: context } = await createSupabaseContext(new Request(getRequestURL(event), {
-    headers: { authorization },
-  }), {
-    auth: 'user',
-    audience: 'authenticated',
-    issuer: fromSupabaseUrl(url),
-    env: {
-      url,
-      publishableKeys: { default: config.public.supabasePublishableKey },
-      secretKeys: { default: config.supabaseSecretKey },
-    },
-  })
-  return { ...authenticatedUser(context), token }
-}
-
-function requireLinkedInUrl(value: unknown) {
-  const url = linkedinProfileUrl(value)
-  if (!url) throw createError({ statusCode: 400, statusMessage: 'Invalid LinkedIn profile URL' })
-  return url
-}
-
-function isMentoringRole(value: unknown): value is 'mentor' | 'mentee' {
-  return value === 'mentor' || value === 'mentee'
-}
-
-async function importInput(event: ImportEvent) {
+  const { context, profileId, secret } = await requireLinkedInImportUser(event)
   const { url, role } = await readBody<{ url?: unknown, role?: unknown } | null>(event) ?? {}
-  if (!isMentoringRole(role)) {
+  if (role !== 'mentor' && role !== 'mentee') {
     throw createError({ statusCode: 400, statusMessage: 'Invalid LinkedIn profile request' })
   }
-  return { linkedinUrl: requireLinkedInUrl(url), role }
-}
+  const linkedinUrl = linkedinProfileUrl(url)
+  if (!linkedinUrl) throw createError({ statusCode: 400, statusMessage: 'Invalid LinkedIn profile URL' })
 
-async function ensurePendingProfile(context: SupabaseContext, profileId: string) {
-  const { data: profile, error: profileError } = await context.supabase.from('profiles')
-    .select('is_onboarded, display_name').eq('id', profileId).maybeSingle()
-  if (profileError) throw createError({ statusCode: 503, statusMessage: 'Profile unavailable' })
-  const error = pendingLinkedInProfileError(profile)
-  if (error) throw createError(error)
-}
-
-async function reserveImport(context: SupabaseContext, profileId: string) {
-  await ensurePendingProfile(context, profileId)
-  const { data: attempt, error: claimError } = await context.supabaseAdmin.rpc('claim_linkedin_profile_import', {
-    p_profile_id: profileId,
-  })
-  if (claimError) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
-  if (!attempt) throw createError({ statusCode: 429, statusMessage: 'LinkedIn import temporarily unavailable' })
-  return attempt
-}
-
-function requireSavedProfile<T>(data: T | null, error: string | undefined) {
-  if (data) return data
-  if (error === 'profile_already_completed') {
-    throw createError({ statusCode: 409, statusMessage: 'Profile already completed' })
-  }
-  throw createError({ statusCode: 503, statusMessage: 'Profile unavailable' })
-}
-
-async function persistImport(
-  context: SupabaseContext,
-  reservation: { profileId: string, attempt: string },
-  input: Awaited<ReturnType<typeof importInput>>,
-  imported: NonNullable<Awaited<ReturnType<typeof fetchLinkedInProfile>>>,
-) {
-  const { headline, company, school, experienceMonths, skills, experience, education } = imported.profile
-  const { data, error } = await context.supabaseAdmin.rpc('complete_linkedin_profile', {
-    p_profile_id: reservation.profileId,
-    p_attempt_at: reservation.attempt,
-    p_role: input.role,
-    p_url: input.linkedinUrl,
-    p_headline: headline,
-    p_organization: company ?? school,
-    p_years: experienceMonths === null ? null : Math.min(70, Math.floor(experienceMonths / 12)),
-    p_details: { company, school, experienceMonths, experience, education },
-    p_skills: skills,
-    p_raw: imported.raw,
-  })
-  return requireSavedProfile(data, error?.message)
-}
-
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, 'Cache-Control', 'no-store')
-  const { context, profileId, token } = await authenticate(event)
-  const input = await importInput(event)
-  const attempt = await reserveImport(context, profileId)
-  const imported = await fetchLinkedInProfile(input.linkedinUrl, token).catch(() => {
+  const displayName = await requirePendingLinkedInProfile(context, profileId)
+  const attempt = await reserveLinkedInImport(context, profileId)
+  const imported = await fetchLinkedInProfile(linkedinUrl, token).catch(() => {
     throw createError({ statusCode: 502, statusMessage: 'LinkedIn import failed' })
   })
   if (!imported) throw createError({ statusCode: 422, statusMessage: 'LinkedIn profile unavailable' })
-  return persistImport(context, { profileId, attempt }, input, imported)
+
+  const { headline, company, school, experienceMonths, experience, education, skills } = imported.profile
+  const details = { company, school, experienceMonths, experience, education }
+  const receipt = await createLinkedInReviewReceipt({
+    attempt, input: { linkedinUrl, role }, details, skills, raw: imported.raw,
+  }, secret, profileId)
+  if (!receipt) throw createError({ statusCode: 502, statusMessage: 'LinkedIn import failed' })
+  return {
+    receipt,
+    preview: {
+      displayName,
+      headline,
+      companyOrSchool: company ?? school,
+      yearsOfExperience: experienceMonths === null ? null : Math.min(70, Math.floor(experienceMonths / 12)),
+      skills,
+      details,
+    },
+  }
 })

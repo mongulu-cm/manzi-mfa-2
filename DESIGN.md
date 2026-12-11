@@ -37,11 +37,13 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 
 ### Surface & Borders
 - **Soft Border** (`#D9D9D9`): Card borders and subtle dividers; low-contrast structural lines. Le token Nuxt UI `--ui-border` vaut `#949494`; les séparateurs CSS du site restent à `#E0DDD4`
+- **Bordure de contrôle** (`#858585`) — `--mongulu-control-border` rend les champs identifiables sur une carte blanche ou sur le fond crème.
 - **Card Background** (`#FAFAF8`): Default card surface; near-white with slight warmth
 - **Section Divider** (`#E0DDD4`): Horizontal rules and subtle content separation
 
 ### Status
 - **Error Red** (`#B42318`): Messages d’erreur de formulaire et alertes ; token Nuxt UI `--ui-error`. Assombri par rapport au rouge par défaut de Nuxt UI pour atteindre WCAG AA (≥ 4.5 sur blanc et crème), contrôlé par les tests a11y
+- **Succès** — accent vert forêt et texte foncé dans les alertes sur fond teinté, avec un contraste de texte d’au moins `4,5:1`.
 
 ## 3. Typography Rules
 
@@ -54,6 +56,7 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 | Role | Font | Size | Weight | Line Height | Letter Spacing | Notes |
 |------|------|------|--------|-------------|-----------------|-------|
 | **Display/H1** | Alegreya | `62px` | 700 | `60px` | `0px` | Hero titles, main page heading |
+| **Titre de l’espace connecté** | Alegreya | `28px–36px` | 700 | `1.15` | `0px` | Catalogue, gestion des offres et profil |
 | **Heading/H2** | Alegreya | `45px` | 700 | `46px` | `0px` | Section headings, prominent subsections |
 | **Subheading/H3** | Alegreya | `22px` | 700 | `25px` | `0px` | Card titles, medium-level headings |
 | **Body Text** | Hanken Grotesk | `16px` | 400 | `26px` | `0px` | Default paragraph text, descriptions |
@@ -149,7 +152,7 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 #### Text Input
 - **Background:** `#FFFFFF`
 - **Text Color:** `#1F1F1F`
-- **Border:** `1px solid #949494` (contraste ≥ 3:1 sur fond blanc, WCAG 1.4.11)
+- **Border:** `1px solid #858585` (contraste ≥ 3:1 sur blanc et crème, WCAG 1.4.11)
 - **Border Radius:** `8px`
 - **Padding:** `12px 16px`
 - **Font Family:** Hanken Grotesk
@@ -157,12 +160,12 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 - **Font Weight:** 400
 - **Line Height:** `26px`
 - **Focus State:** Border color `#576F1F`, box-shadow `0 0 0 3px rgba(87, 111, 31, 0.1)`
-- **Placeholder Color:** `#767676` (contraste ≥ 4.5:1 sur fond blanc)
+- **Placeholder Color:** `#6B6B6B` (contraste ≥ 4.5:1 sur fond blanc)
 
 #### Textarea
 - **Background:** `#FFFFFF`
 - **Text Color:** `#1F1F1F`
-- **Border:** `1px solid #949494` (contraste ≥ 3:1 sur fond blanc, WCAG 1.4.11)
+- **Border:** `1px solid #858585` (contraste ≥ 3:1 sur blanc et crème, WCAG 1.4.11)
 - **Border Radius:** `8px`
 - **Padding:** `12px 16px`
 - **Font Family:** Hanken Grotesk
@@ -343,6 +346,7 @@ The design prioritizes generous breathing room around content. Sections are sepa
 
 ### Collapsing Strategy
 - **Navigation:** Horizontal bar on desktop/tablet → hamburger menu with slide-out drawer on mobile
+- **Espace connecté** — menu vertical à partir de `1024px`, barre basse libellée sur les écrans plus étroits, menu du compte dans l’en-tête. En paysage de faible hauteur, la barre précède le contenu pour préserver la place disponible.
 - **Hero Section:** Full-width image beside text on desktop → stacked image-then-text on mobile
 - **Card Grids:** Arrange as `4 cols → 3 cols → 2 cols → 1 col` as screen narrows; maintain minimum card width `250px`
 - **Padding Reduction:** Desktop `32px` → Tablet `20px` → Mobile `12px` horizontal margins
@@ -382,6 +386,6 @@ The design prioritizes generous breathing room around content. Sections are sepa
 
 8. **Hero sections and large containers use Light Cream (`#F5F1E8`) background to create visual separation** without relying on color intensity; text remains Dark Text (`#1F1F1F`) for high contrast.
 
-9. **Form inputs default to white background, `1px solid #949494` border (contraste ≥ 3:1, WCAG 1.4.11), `8px` border-radius, `12px 16px` padding**; focus state adds border-color `#576F1F` and subtle green shadow `0 0 0 3px rgba(87, 111, 31, 0.1)`.
+9. **Form inputs default to white background, `1px solid #858585` border (contraste ≥ 3:1, WCAG 1.4.11), `8px` border-radius, `12px 16px` padding**; focus state adds border-color `#576F1F` and subtle green shadow `0 0 0 3px rgba(87, 111, 31, 0.1)`.
 
 10. **On responsive breakpoints, reduce heading sizes proportionally** (H1: `62px → 44px → 32px`), shift card grids from multi-column to 2-column or 1-column, and collapse horizontal navigation into hamburger menu below `640px` width. Maintain minimum `12px` padding on mobile viewports.

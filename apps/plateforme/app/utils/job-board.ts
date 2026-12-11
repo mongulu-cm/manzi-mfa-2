@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { APPLY_EMAIL_RE, JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType } from './job-offers'
+import { APPLY_EMAIL_RE, JOB_OFFER_TYPES, isJobOfferId, isJobOfferType, type JobOfferRecord, type JobOfferStatus, type JobOfferType } from './job-offers'
 
 // F-009 — consultation du Job Board ; types et bornes partagés avec F-010 (job-offers.ts).
 
@@ -7,23 +7,27 @@ import { APPLY_EMAIL_RE, JOB_OFFER_TYPES, type JobOfferRecord, type JobOfferType
 export const JOB_BOARD_COLUMNS = 'id, type, title, company, location, description, apply_url, apply_email, created_at'
 
 export type JobOffer = Pick<JobOfferRecord, 'id' | 'type' | 'title' | 'company' | 'location' | 'description' | 'apply_url' | 'apply_email' | 'created_at'>
-// Le détail lit aussi l'auteur, jamais affiché : il sert seulement à proposer la suppression à l'auteur.
-export const JOB_OFFER_DETAIL_COLUMNS = `${JOB_BOARD_COLUMNS}, author_id`
-export type JobOfferDetail = JobOffer & Pick<JobOfferRecord, 'author_id'>
+export const OWN_JOB_OFFER_COLUMNS = `${JOB_BOARD_COLUMNS}, status`
+export type OwnJobOffer = JobOffer & Pick<JobOfferRecord, 'status'>
+// Le détail lit aussi l'auteur pour proposer la suppression à la bonne personne.
+export const JOB_OFFER_DETAIL_COLUMNS = `${OWN_JOB_OFFER_COLUMNS}, author_id`
+export type JobOfferDetail = OwnJobOffer & Pick<JobOfferRecord, 'author_id'>
+
+export const jobOfferStatusLabels: Record<JobOfferStatus, string> = {
+  active: 'Publiée',
+  closed: 'Fermée',
+  withdrawn: 'Retirée',
+}
 
 /** Seul l'auteur d'une offre peut la supprimer (décision de Franck, 2026-12-09) ; la RLS décide. */
 export function isJobOfferAuthor(offer: JobOfferDetail | null, userId: string | null | undefined): boolean {
   return Boolean(offer && userId && offer.author_id === userId)
 }
 
-export interface ApplyAction {
+interface ApplyAction {
   href: string
   external: boolean
   label: string
-}
-
-export function isJobOfferType(value: unknown): value is JobOfferType {
-  return JOB_OFFER_TYPES.some(type => type.value === value)
 }
 
 export function jobOfferTypeLabel(type: JobOfferType): string {
@@ -36,20 +40,34 @@ export function parseTypeFilter(value: unknown): JobOfferType | null {
   return isJobOfferType(first) ? first : null
 }
 
-/** Action de candidature sûre : lien HTTPS sans identifiants, sinon email ; null si aucune donnée valide. */
-export function applyAction(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>): ApplyAction | null {
+export function jobOfferLink(id: string, type: JobOfferType | null, own: boolean) {
+  return {
+    path: `/offres/${id}`,
+    query: own ? { depuis: 'mes-offres' } : type ? { type } : {},
+  }
+}
+
+/** Affiche séparément chaque canal valide. Les liens HTTPS excluent les identifiants. */
+export function applyActions(offer: Pick<JobOffer, 'apply_url' | 'apply_email'>): ApplyAction[] {
+  const actions: ApplyAction[] = []
   if (offer.apply_url) {
     try {
       const url = new URL(offer.apply_url)
       if (url.protocol === 'https:' && !url.username && !url.password) {
-        return { href: url.href, external: true, label: url.hostname }
+        actions.push({ href: url.href, external: true, label: url.hostname })
       }
     }
-    catch { /* URL invalide : on tente l'email. */ }
+    catch { /* Un lien invalide n'empêche pas de candidater par e-mail. */ }
   }
   const email = offer.apply_email?.trim()
-  if (email && APPLY_EMAIL_RE.test(email)) return { href: `mailto:${email.replaceAll('%', '%25')}`, external: false, label: email }
-  return null
+  if (email && APPLY_EMAIL_RE.test(email)) actions.push({ href: `mailto:${email.replaceAll('%', '%25')}`, external: false, label: email })
+  return actions
+}
+
+export function jobOfferReportLink(offer: Pick<JobOffer, 'id' | 'title'>): string {
+  const subject = encodeURIComponent('Signalement d’une offre Manzi-mfa')
+  const body = encodeURIComponent(`Offre : ${offer.title}\r\nRéférence : ${offer.id}\r\n\r\nProblème rencontré : `)
+  return `mailto:collectif@mongulu.cm?subject=${subject}&body=${body}`
 }
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -76,6 +94,7 @@ export function publishedDate(value: string): string {
 
 export const jobBoardMessages = {
   list: 'Les offres n’ont pas pu être chargées. Vérifiez votre connexion et réessayez.',
+  own: 'Vos offres n’ont pas pu être chargées. Vérifiez votre connexion et réessayez.',
   detail: 'Cette offre n’a pas pu être chargée. Vérifiez votre connexion et réessayez.',
   notFound: 'Cette offre n’est plus disponible.',
 }
@@ -90,13 +109,26 @@ export async function loadJobOffers(client: SupabaseClient | null, type: JobOffe
   return (data ?? []) as JobOffer[]
 }
 
-/** Une offre active, ou null si elle est introuvable, fermée ou retirée. */
-export async function loadJobOffer(client: SupabaseClient | null, id: string): Promise<JobOfferDetail | null> {
+/** Offres de l'auteur, y compris fermées et retirées, selon job_offers_read_own. */
+export async function loadOwnJobOffers(client: SupabaseClient | null, authorId: string | null): Promise<OwnJobOffer[]> {
+  if (!authorId) return []
+  if (!client) throw new Error('own_job_offers_unavailable')
+  const { data, error } = await client.from('job_offers').select(OWN_JOB_OFFER_COLUMNS)
+    .eq('author_id', authorId).order('created_at', { ascending: false })
+  if (error) throw new Error('own_job_offers_unavailable')
+  return (data ?? []) as OwnJobOffer[]
+}
+
+/** Offre active pour les membres, avec accès aux offres inactives de l’auteur depuis Mes offres. */
+export async function loadJobOffer(client: SupabaseClient | null, id: string, authorId?: string | null): Promise<JobOfferDetail | null> {
   if (!client) throw new Error('job_offer_unavailable')
   // Un identifiant mal formé ne peut désigner aucune offre : inutile d'interroger la base.
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null
-  const { data, error } = await client.from('job_offers').select(JOB_OFFER_DETAIL_COLUMNS)
-    .eq('id', id).eq('status', 'active').maybeSingle()
+  if (!isJobOfferId(id) || authorId === null) return null
+  const query = client.from('job_offers').select(JOB_OFFER_DETAIL_COLUMNS).eq('id', id)
+  const visible = isJobOfferId(authorId)
+    ? query.or(`status.eq.active,author_id.eq.${authorId}`)
+    : query.eq('status', 'active')
+  const { data, error } = await visible.maybeSingle()
   if (error) throw new Error('job_offer_unavailable')
   return (data as JobOfferDetail | null) ?? null
 }

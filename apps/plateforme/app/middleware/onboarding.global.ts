@@ -6,6 +6,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const auth = useAuth()
   await auth.initialize()
   if (auth.state.user) await auth.ensureProfile()
-  const target = onboardingRedirect(to.path, auth.state.profile)
+  const target = onboardingRedirect(to.path, auth.state.profile, { fullPath: to.fullPath, retour: to.query.retour })
   if (target) return navigateTo(target, { replace: true })
 })

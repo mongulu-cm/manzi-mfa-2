@@ -1,21 +1,14 @@
 <script setup lang="ts">
-import { applyAction, type JobOffer } from '../../utils/job-board'
+import { applyActions, type JobOffer } from '../../utils/job-board'
 
 const props = defineProps<{ offer: Pick<JobOffer, 'apply_url' | 'apply_email'> }>()
-const action = computed(() => applyAction(props.offer))
-const link = computed(() => {
-  const value = action.value
-  if (!value) return null
-  return value.external
-    ? { target: '_blank', rel: 'noopener noreferrer', icon: 'i-lucide-external-link', aria: `Candidater sur ${value.label} (site externe, nouvel onglet)`, hint: `Vous serez redirigé vers ${value.label}.` }
-    : { target: undefined, rel: undefined, icon: 'i-lucide-mail', aria: `Candidater par email à ${value.label}`, hint: `Par email : ${value.label}` }
-})
+const actions = computed(() => applyActions(props.offer))
 </script>
 
 <template>
   <section
     aria-labelledby="job-offer-apply"
-    class="space-y-3 rounded-2xl border border-[#D9D9D9] bg-white p-5"
+    class="space-y-3 rounded-2xl border border-(--mongulu-divider) bg-white p-4"
   >
     <h2
       id="job-offer-apply"
@@ -23,25 +16,29 @@ const link = computed(() => {
     >
       Candidater
     </h2>
-    <template v-if="action && link">
+    <div
+      v-if="actions.length"
+      class="flex flex-col items-start gap-2"
+    >
       <UButton
+        v-for="(action, index) in actions"
+        :key="action.href"
         :to="action.href"
-        :target="link.target"
-        :rel="link.rel"
-        :trailing-icon="link.icon"
-        :aria-label="link.aria"
-        label="Candidater"
-        class="min-h-11"
+        :target="action.external ? '_blank' : undefined"
+        :rel="action.external ? 'noopener noreferrer' : undefined"
+        :trailing-icon="action.external ? 'i-lucide-external-link' : 'i-lucide-mail'"
+        :label="action.external ? `Candidater sur ${action.label} (nouvel onglet)` : `Candidater par e-mail à ${action.label}`"
+        :variant="index === 0 ? 'solid' : 'outline'"
+        size="lg"
+        class="max-w-full text-left"
+        :ui="{ label: 'min-w-0 wrap-anywhere' }"
       />
-      <p class="m-0 text-sm break-words text-muted">
-        {{ link.hint }}
-      </p>
-    </template>
+    </div>
     <p
       v-else
-      class="m-0"
+      class="m-0 text-pretty"
     >
-      Les modalités de candidature ne sont pas renseignées. Contactez le collectif à collectif@mongulu.cm.
+      Les modalités de candidature ne sont pas renseignées.
     </p>
   </section>
 </template>

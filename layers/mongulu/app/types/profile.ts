@@ -77,11 +77,12 @@ type FieldRule = [key: string, isValid: (value: unknown) => boolean, message: st
 const isSkills = (s: unknown): boolean =>
   Array.isArray(s) && s.length <= 30 && s.every(x => typeof x === 'string' && x.trim() !== '' && Array.from(x).length <= 50)
 
-const isYears = (y: unknown): boolean => typeof y === 'number' && Number.isInteger(y) && y >= 0 && y <= 70
+export const isProfileExperienceYears = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 70
 
 const FIELD_RULES: FieldRule[] = [
   ['role', v => ROLES.includes(v as string), 'role must be "mentor" or "mentee"'],
-  ['yearsOfExperience', isYears, 'yearsOfExperience must be an integer between 0 and 70'],
+  ['yearsOfExperience', isProfileExperienceYears, 'yearsOfExperience must be an integer between 0 and 70'],
   ['linkedinUrl', isLinkedinUrl, 'linkedinUrl must be an https URL on linkedin.com', true],
   ['headline', v => isStringMax(v, 120), 'headline must be a string of at most 120 characters'],
   ['companyOrSchool', v => isStringMax(v, 120), 'companyOrSchool must be a string of at most 120 characters'],
@@ -136,7 +137,7 @@ const COMPLETION_RULES: Record<ProfileCompletionField, (input: ProfileCompletion
   displayName: ({ displayName }) => hasLength(displayName, 2, 80),
   headline: ({ headline }) => hasLength(headline, 2, 120),
   companyOrSchool: ({ companyOrSchool }) => hasLength(companyOrSchool, 2, 120),
-  yearsOfExperience: ({ yearsOfExperience }) => isYears(yearsOfExperience),
+  yearsOfExperience: ({ yearsOfExperience }) => isProfileExperienceYears(yearsOfExperience),
   linkedinUrl: ({ linkedinUrl }) => linkedinUrl.trim() === '' || isLinkedinUrl(linkedinUrl.trim()),
   skills: ({ skills }, knownSkills) => skills.length <= 30 && (!knownSkills || skills.every(slug => knownSkills.has(slug))),
 }

@@ -1,4 +1,4 @@
-import type { JobOffer } from '../../app/utils/job-board'
+import type { JobOffer, OwnJobOffer } from '../../app/utils/job-board'
 
 // Dates relatives : les stories affichent « Il y a 2 jours » quel que soit le jour d’exécution.
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
@@ -38,3 +38,11 @@ export const jobOffers: JobOffer[] = [
     created_at: daysAgo(1),
   },
 ]
+
+export const ownJobOffers: OwnJobOffer[] = [
+  { ...jobOffers[0]!, status: 'active' },
+  { ...jobOffers[1]!, status: 'closed' },
+  { ...jobOffers[2]!, status: 'withdrawn' },
+]
+
+export const longCompanyOffer = { ...jobOffers[0]!, company: 'Entreprise'.repeat(12).slice(0, 120) }
