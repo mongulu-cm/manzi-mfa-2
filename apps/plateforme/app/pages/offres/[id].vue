@@ -18,13 +18,15 @@ const listFocus = useJobListFocus()
 const ownedRoute = useOwnedJobOfferRoute()
 const canDelete = computed(() => isJobOfferAuthor(offer.value, auth.state.user?.id))
 const own = computed(() => fromManagement.value && canDelete.value)
-const backTo = computed(() => own.value
-  ? '/mes-offres'
-  : { path: '/offres', query: catalogType.value ? { type: catalogType.value } : {} })
+const backToManagement = computed(() => fromManagement.value && (!offer.value || own.value))
+const backPath = computed(() => backToManagement.value ? '/mes-offres' : '/offres')
+const backTo = computed(() => backPath.value === '/offres' && catalogType.value
+  ? { path: backPath.value, query: { type: catalogType.value } }
+  : backPath.value)
 const deleting = ref(false)
-const deletionTarget = computed(() => canDelete.value && !deleting.value ? offer.value : null)
+const removed = ref(false)
+const deletionTarget = computed(() => canDelete.value && !deleting.value && !removed.value ? offer.value : null)
 const deleteError = ref<string | null>(null)
-let removed = false
 let active = true
 
 useSeoMeta({
@@ -32,6 +34,7 @@ useSeoMeta({
 })
 watch([id, detailAuthor], ([offerId, author]) => {
   deleteError.value = null
+  removed.value = false
   void load(offerId, author)
 }, { immediate: true })
 
@@ -40,15 +43,15 @@ watchEffect(() => {
   else if (ownedRoute.value === route.fullPath) ownedRoute.value = null
 })
 
-onBeforeRouteLeave((to) => {
-  listFocus.value = to.path === '/offres' || to.path === '/mes-offres'
-    ? { path: to.path, offerId: removed ? undefined : id.value }
-    : null
-})
 onScopeDispose(() => {
   active = false
   if (ownedRoute.value === route.fullPath) ownedRoute.value = null
 })
+
+function restoreListFocus(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0) return
+  listFocus.value = { path: backPath.value, offerId: id.value }
+}
 
 function reportDeleteFailure(code: JobOfferDeleteErrorCode) {
   // Seuls le code et l'action sont remontés : aucun contenu d'offre.
@@ -63,9 +66,10 @@ function reportDeleteFailure(code: JobOfferDeleteErrorCode) {
 
 async function completeDeletion(result: JobOfferDeleteResult) {
   if (!result.ok) return reportDeleteFailure(result.code)
-  removed = true
+  removed.value = true
+  listFocus.value = { path: backPath.value }
   toast.add({ title: 'Offre supprimée.', color: 'success' })
-  await navigateTo('/mes-offres', { replace: true })
+  await navigateTo(backTo.value, { replace: true })
 }
 
 async function remove() {
@@ -73,9 +77,13 @@ async function remove() {
   if (!current) return
   deleting.value = true
   deleteError.value = null
-  const result = await deleteOwnJobOffer($supabase, current.id)
-  deleting.value = false
-  if (active && id.value === current.id) await completeDeletion(result)
+  try {
+    const result = await deleteOwnJobOffer($supabase, current.id)
+    if (active && id.value === current.id) await completeDeletion(result)
+  }
+  finally {
+    deleting.value = false
+  }
 }
 </script>
 
@@ -84,11 +92,12 @@ async function remove() {
     :offer="offer"
     :status="status"
     :back-to="backTo"
-    :own="own"
+    :own="backToManagement"
+    @back="restoreListFocus"
     @retry="load(id, detailAuthor)"
   >
     <template
-      v-if="canDelete && offer"
+      v-if="canDelete && offer && !removed"
       #actions
     >
       <JobsDeleteOffer

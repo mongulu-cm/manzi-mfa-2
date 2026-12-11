@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Le layout gère la session et le chargement du profil. Ce contrôle reflète les droits en base.
-const props = defineProps<{ allowed: boolean, deniedTitle: string }>()
+defineProps<{ allowed: boolean, deniedTitle: string }>()
 const denied = useTemplateRef('denied')
 
-watch(() => props.allowed, (allowed) => {
-  if (!allowed) denied.value?.querySelector<HTMLElement>('[role="alert"]')?.focus()
+watch(denied, (element) => {
+  element?.querySelector<HTMLElement>('[role="alert"]')?.focus()
 }, { flush: 'post' })
 </script>
 

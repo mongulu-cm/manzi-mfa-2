@@ -50,7 +50,10 @@ export const OffreFermee: Story = {
 }
 export const SansModalite: Story = {
   args: { offer: jobOffers[2]! },
-  play: async ({ canvas }) => expect(canvas.getByText(/Les modalités de candidature ne sont pas renseignées/)).toBeVisible(),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Les modalités de candidature ne sont pas renseignées/)).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Contacter le collectif' })).toHaveAttribute('href', 'mailto:collectif@mongulu.cm')
+  },
 }
 export const Indisponible: Story = {
   args: { offer: null },

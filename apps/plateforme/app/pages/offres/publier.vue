@@ -10,6 +10,7 @@ const auth = useAuth()
 const { $supabase } = useNuxtApp()
 const authorId = computed(() => auth.state.user?.id)
 const draft = ref<(JobOfferDraft & { authorId: string }) | null>(null)
+const formRevision = ref(0)
 const pendingAttempt = ref<string | null>(null)
 const publishing = computed(() => pendingAttempt.value !== null && pendingAttempt.value === draft.value?.attemptId)
 const error = ref<JobOfferPublishErrorCode | null>(null)
@@ -50,6 +51,7 @@ async function discardDraft() {
   if (!current || publishing.value) return
   clearJobOfferDraft(jobOfferDraftStorage(), current.authorId, current.attemptId)
   draft.value = newDraft(current.authorId)
+  formRevision.value++
   draftMessage.value = 'Brouillon abandonné.'
   error.value = null
   await nextTick()
@@ -142,7 +144,7 @@ async function submit() {
       </div>
       <JobsJobOfferForm
         v-if="draft"
-        :key="draft.attemptId"
+        :key="`${draft.authorId}:${formRevision}`"
         v-model="draft.input"
         :loading="publishing"
         :error="error ? jobOfferPublishMessages[error] : ''"

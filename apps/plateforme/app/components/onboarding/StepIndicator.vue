@@ -9,7 +9,6 @@ const currentIndex = computed(() => props.steps.findIndex(step => step.id === pr
     class="space-y-2 border-b border-(--mongulu-divider) pb-3"
   >
     <p
-      aria-hidden="true"
       class="text-sm font-semibold text-muted sm:sr-only"
     >
       Étape {{ currentIndex + 1 }}{{ showTotal ? ` sur ${steps.length}` : '' }} · {{ steps[currentIndex]?.title }}

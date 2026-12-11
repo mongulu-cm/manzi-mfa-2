@@ -126,13 +126,17 @@ function deleteMockOffer(offers, id, calls) {
 async function publishMockOffer(route, offers, calls, options) {
   const body = route.request().postDataJSON()
   calls.publications.push(body)
+  if (offers.some(offer => offer.id === body.id)) {
+    await route.fulfill({ status: 409, json: { code: '23505', message: 'duplicate id' } })
+    return
+  }
+  const offer = { ...body, author_id: authUser.id, status: 'active', created_at: '2026-12-11T12:00:00Z' }
+  offers.unshift(offer)
   if (options.publicationError) {
     options.publicationError = false
     await route.fulfill({ status: 503, json: { message: 'private-database-detail' } })
     return
   }
-  const offer = { ...body, author_id: authUser.id, status: 'active', created_at: '2026-12-11T12:00:00Z' }
-  offers.unshift(offer)
   await route.fulfill({ status: 201, json: offer })
 }
 
@@ -650,7 +654,9 @@ test('un membre publie depuis son espace et retrouve son brouillon après une in
     await page.getByRole('heading', { level: 1, name: jobTitle }).waitFor()
     await page.getByRole('link', { name: 'Retour à mes offres' }).click()
     await page.getByRole('heading', { level: 1, name: 'Mes offres' }).waitFor()
-    await page.getByRole('link', { name: `Voir l’offre : ${jobTitle}` }).waitFor()
+    const publishedOffer = page.getByRole('link', { name: `Voir l’offre : ${jobTitle}` })
+    await publishedOffer.waitFor()
+    assert.equal(await publishedOffer.count(), 1)
   }
   finally { await page.close() }
 }, { timeout: 90_000 })

@@ -177,9 +177,13 @@ describe('brouillon', () => {
       expect(readDraft(storage, 'user-a')?.input.headline).toBe('Développeuse')
       expect(readDraft(storage, 'user-b')?.input.headline).toBe('Analyste')
       clear('user-b')
+      draft.value.input.headline = 'Modification tardive'
       expect(readDraft(storage, 'user-b')).toBeNull()
       expect(readDraft(storage, 'user-a')?.input.headline).toBe('Développeuse')
       expect(clearState).toHaveBeenCalledWith(profileDraftStateKey('user-b'))
+      user.value = 'user-a'
+      draft.value.input.headline = 'Architecte'
+      expect(readDraft(storage, 'user-a')?.input.headline).toBe('Architecte')
     }
     finally {
       scope.stop()

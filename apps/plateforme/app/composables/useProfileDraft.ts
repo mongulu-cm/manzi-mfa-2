@@ -5,7 +5,9 @@ import { clearProfileDraft, emptyDraft, profileDraftStateKey, profileDraftStorag
 export function useProfileDraft(userId: Readonly<Ref<string | undefined>>, prefill: () => { displayName?: string | null }) {
   const nuxtApp = useNuxtApp()
   const draft = ref<ProfileDraft>(emptyDraft())
+  let draftOwner: string | undefined
   watch(userId, (id) => {
+    draftOwner = id
     if (id) {
       nuxtApp.runWithContext(() => {
         draft.value = useState(profileDraftStateKey(id), () => readDraft(profileDraftStorage(), id) ?? emptyDraft(prefill())).value
@@ -15,9 +17,10 @@ export function useProfileDraft(userId: Readonly<Ref<string | undefined>>, prefi
   }, { immediate: true, flush: 'sync' })
 
   watch(draft, (value) => {
-    if (userId.value) writeDraft(profileDraftStorage(), userId.value, value)
+    if (draftOwner) writeDraft(profileDraftStorage(), draftOwner, value)
   }, { deep: true, flush: 'sync' })
   function clear(id: string) {
+    if (draftOwner === id) draftOwner = undefined
     clearProfileDraft(profileDraftStorage(), id)
     nuxtApp.runWithContext(() => clearNuxtState(profileDraftStateKey(id)))
   }

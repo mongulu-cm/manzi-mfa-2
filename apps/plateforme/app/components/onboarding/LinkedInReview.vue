@@ -181,7 +181,10 @@ function submit() {
             <p class="text-sm text-muted">
               Ces détails proviennent de LinkedIn. Pour renseigner votre parcours vous-même, utilisez le formulaire.
             </p>
-            <LinkedInTimeline :details="preview.details" />
+            <LinkedInTimeline
+              :details="preview.details"
+              heading="h3"
+            />
           </template>
         </UAccordion>
       </UCard>

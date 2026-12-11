@@ -43,7 +43,7 @@ The Collectif Mongulu design system embodies a warm, inclusive, and purposeful a
 
 ### Status
 - **Error Red** (`#B42318`): Messages d’erreur de formulaire et alertes ; token Nuxt UI `--ui-error`. Assombri par rapport au rouge par défaut de Nuxt UI pour atteindre WCAG AA (≥ 4.5 sur blanc et crème), contrôlé par les tests a11y
-- **Succès** — accent vert forêt et texte foncé dans les alertes sur fond teinté, avec un contraste de texte d’au moins `4,5:1`.
+- **Succès** — `--ui-success` utilise le vert forêt `#576F1F`. Dans les alertes douces, le texte `--ui-text` (`#1F1F1F`) sur la teinte `bg-success/10` respecte un contraste d’au moins `4,5:1` sur le blanc et le crème.
 
 ## 3. Typography Rules
 

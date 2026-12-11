@@ -13,7 +13,7 @@ withDefaults(defineProps<{
   backTo?: RouteLocationRaw
   own?: boolean
 }>(), { backTo: '/offres' })
-const emit = defineEmits<{ retry: [] }>()
+const emit = defineEmits<{ back: [event: MouseEvent], retry: [] }>()
 </script>
 
 <template>
@@ -21,6 +21,7 @@ const emit = defineEmits<{ retry: [] }>()
     <ULink
       :to="backTo"
       class="inline-flex min-h-11 items-center gap-2 text-primary underline"
+      @click.exact="emit('back', $event)"
     >
       <UIcon
         name="i-lucide-arrow-left"
@@ -74,7 +75,7 @@ const emit = defineEmits<{ retry: [] }>()
         <div class="flex flex-wrap items-center gap-3">
           <JobsTypeBadge :type="offer.type" />
           <UBadge
-            v-if="own && offer.status"
+            v-if="own && offer.status && offer.status !== 'active'"
             :label="jobOfferStatusLabels[offer.status]"
             color="neutral"
             variant="outline"

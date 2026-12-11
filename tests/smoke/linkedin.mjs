@@ -48,7 +48,8 @@ function notifyManual(state) {
 async function waitForMemberScreen() {
   await page.getByRole('button', { name: 'Menu du compte' }).waitFor()
   const offers = page.getByRole('heading', { level: 1, name: 'Offres', exact: true })
-  await offers.or(page.locator('#onboarding-step-title')).first().waitFor()
+  const profile = page.getByRole('heading', { level: 1, name: 'Mon profil', exact: true })
+  await offers.or(profile).or(page.locator('#onboarding-step-title')).first().waitFor()
 }
 async function linkedinStep(state) {
   if (await page.getByText('The redirect_uri does not match the registered value', { exact: true }).count()) {
