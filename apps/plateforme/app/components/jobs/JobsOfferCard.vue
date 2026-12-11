@@ -8,7 +8,7 @@ withDefaults(defineProps<{
   offer: Pick<JobOffer, 'id' | 'type' | 'title' | 'company' | 'location' | 'created_at'> & { status?: JobOfferStatus }
   type?: JobOfferType | null
   own?: boolean
-}>(), { type: null })
+}>(), { type: null, own: false })
 </script>
 
 <template>

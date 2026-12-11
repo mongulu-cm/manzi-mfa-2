@@ -52,7 +52,8 @@ export default defineNuxtConfig({
   },
   eslint: { config: { stylistic: true } },
   icon: {
-    serverBundle: { collections: ['lucide'] },
+    // La plateforme SPA embarque ses icônes dans le bundle client.
+    serverBundle: false,
     clientBundle: { scan: true },
   },
   pwa: {

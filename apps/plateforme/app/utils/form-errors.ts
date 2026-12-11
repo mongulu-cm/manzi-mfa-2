@@ -5,8 +5,10 @@ export function toFormErrors(errors: Record<string, string>): FormError[] {
 }
 
 export function focusFirstFormError({ errors }: FormValidationError) {
-  const id = errors.find(error => error.id)?.id
-  const field = id ? document.getElementById(id) : null
+  const [field] = errors
+    .map(error => error.id ? document.getElementById(error.id) : null)
+    .filter(element => element !== null)
+    .sort((left, right) => left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1)
   const control = field?.querySelector<HTMLElement>('[role="radio"], input, button') ?? field
   control?.focus()
 }

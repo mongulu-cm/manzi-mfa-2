@@ -13,7 +13,7 @@ describe('destination après connexion à la plateforme', () => {
 
   it.each([undefined, [], '/', '/login', '/onboarding?etape=role', '/auth/callback', '/api/auth/linkedin',
     'https://example.invalid/offres', '//example.invalid', '/\\example.invalid', '/%2fexample.invalid', '/offres/../login',
-  ])('revient au catalogue pour une entrée non valable (%s)', (value) => {
+  ].map(value => [value]))('revient au catalogue pour une entrée non valable (%s)', (value) => {
     expect(memberDestination(value)).toBe('/offres')
   })
 

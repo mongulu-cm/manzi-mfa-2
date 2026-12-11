@@ -39,6 +39,12 @@ const actions = computed(() => applyActions(props.offer))
       class="m-0 text-pretty"
     >
       Les modalités de candidature ne sont pas renseignées.
+      <ULink
+        to="mailto:collectif@mongulu.cm"
+        class="text-primary underline"
+      >
+        Contacter le collectif
+      </ULink>
     </p>
   </section>
 </template>

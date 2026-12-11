@@ -42,6 +42,7 @@ export interface ProfileUpdateInput {
 }
 
 const ROLES: readonly string[] = ['mentor', 'mentee']
+export const MAX_PROFILE_SKILLS = 30
 
 // Aligné sur la contrainte SQL : ^https://([a-z0-9-]+\.)*linkedin\.com(/.*)?$ (insensible à la casse)
 const LINKEDIN_URL_RE = /^https:\/\/([a-z0-9-]+\.)*linkedin\.com(\/.*)?$/i
@@ -75,7 +76,7 @@ function isStringMax(value: unknown, max: number): boolean {
 type FieldRule = [key: string, isValid: (value: unknown) => boolean, message: string, nullable?: boolean]
 
 const isSkills = (s: unknown): boolean =>
-  Array.isArray(s) && s.length <= 30 && s.every(x => typeof x === 'string' && x.trim() !== '' && Array.from(x).length <= 50)
+  Array.isArray(s) && s.length <= MAX_PROFILE_SKILLS && s.every(x => typeof x === 'string' && x.trim() !== '' && Array.from(x).length <= 50)
 
 export const isProfileExperienceYears = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 70
@@ -88,7 +89,7 @@ const FIELD_RULES: FieldRule[] = [
   ['companyOrSchool', v => isStringMax(v, 120), 'companyOrSchool must be a string of at most 120 characters'],
   ['bio', v => isStringMax(v, 1000), 'bio must be a string of at most 1000 characters', true],
   ['resumeUrl', v => isStringMax(v, 500), 'resumeUrl must be a string of at most 500 characters or null', true],
-  ['skills', isSkills, 'skills must be an array of at most 30 non-empty strings of at most 50 characters'],
+  ['skills', isSkills, `skills must be an array of at most ${MAX_PROFILE_SKILLS} non-empty strings of at most 50 characters`],
   ['isOnboarded', v => typeof v === 'boolean', 'isOnboarded must be a boolean'],
 ]
 
@@ -139,7 +140,7 @@ const COMPLETION_RULES: Record<ProfileCompletionField, (input: ProfileCompletion
   companyOrSchool: ({ companyOrSchool }) => hasLength(companyOrSchool, 2, 120),
   yearsOfExperience: ({ yearsOfExperience }) => isProfileExperienceYears(yearsOfExperience),
   linkedinUrl: ({ linkedinUrl }) => linkedinUrl.trim() === '' || isLinkedinUrl(linkedinUrl.trim()),
-  skills: ({ skills }, knownSkills) => skills.length <= 30 && (!knownSkills || skills.every(slug => knownSkills.has(slug))),
+  skills: ({ skills }, knownSkills) => skills.length <= MAX_PROFILE_SKILLS && (!knownSkills || skills.every(slug => knownSkills.has(slug))),
 }
 
 /**
@@ -153,7 +154,7 @@ export function validateProfileCompletion(
   const fields = options.fields ?? (Object.keys(COMPLETION_RULES) as ProfileCompletionField[])
   const errors: ProfileCompletionErrors = {}
   for (const field of fields) {
-    if (field === 'skills' && input.skills.length > 30) errors.skills = 'Sélectionnez au maximum 30 technologies.'
+    if (field === 'skills' && input.skills.length > MAX_PROFILE_SKILLS) errors.skills = `Sélectionnez au maximum ${MAX_PROFILE_SKILLS} technologies.`
     else if (!COMPLETION_RULES[field](input, options.knownSkills)) errors[field] = profileCompletionMessages[field]
   }
   return errors

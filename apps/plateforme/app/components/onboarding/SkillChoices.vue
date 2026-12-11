@@ -8,6 +8,7 @@ const props = defineProps<{
   groups: readonly { value: string, label: string, items: SkillChoice[] }[]
   searchLabel: string
   saving: boolean
+  maxSelections?: number
 }>()
 const selected = defineModel<string[]>({ required: true })
 const query = ref('')
@@ -18,6 +19,8 @@ function searchable(value: string) {
 }
 
 const filter = computed(() => searchable(query.value))
+const limit = computed(() => props.maxSelections ?? Infinity)
+const selectionFull = computed(() => selected.value.length >= limit.value)
 const visible = computed(() => props.groups.map(group => ({
   ...group,
   items: group.items.filter(skill => searchable(skill.label).includes(filter.value)),
@@ -31,9 +34,15 @@ function selectedIn(choices: readonly SkillChoice[]) {
   return choices.filter(choice => selected.value.includes(choice.value)).map(choice => choice.value)
 }
 
+function availableChoices(choices: SkillChoice[]) {
+  if (!selectionFull.value) return choices
+  return choices.map(choice => ({ ...choice, disabled: !selected.value.includes(choice.value) }))
+}
+
 function updateSelection(choices: readonly SkillChoice[], values: string[]) {
   const visibleValues = new Set(choices.map(choice => choice.value))
-  selected.value = [...selected.value.filter(value => !visibleValues.has(value)), ...values]
+  const next = [...selected.value.filter(value => !visibleValues.has(value)), ...values]
+  if (next.length <= limit.value || next.length < selected.value.length) selected.value = next
 }
 </script>
 
@@ -75,7 +84,7 @@ function updateSelection(choices: readonly SkillChoice[], values: string[]) {
       >
         <template #body="{ item }">
           <UCheckboxGroup
-            :items="item.items"
+            :items="availableChoices(item.items)"
             :legend="item.label"
             :model-value="selectedIn(item.items)"
             :disabled="saving"

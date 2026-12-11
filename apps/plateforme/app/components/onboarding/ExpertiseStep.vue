@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProfileCompletionInput } from '../../../../../layers/mongulu/app/types/profile'
+import { MAX_PROFILE_SKILLS, type ProfileCompletionInput } from '../../../../../layers/mongulu/app/types/profile'
 import { ONBOARDING_FIELDS } from '../../utils/profile-draft'
 import { groupSkills, type TechSkill } from '../../utils/profile'
 import SkillChoices from './SkillChoices.vue'
@@ -25,8 +25,8 @@ const selectedLabels = computed(() => props.skills.filter(skill => model.value.s
 const selectionStatus = computed(() => {
   const count = model.value.skills.length
   if (count === 0) return 'Aucune technologie sélectionnée.'
-  if (count === 1) return '1 technologie sélectionnée sur 30.'
-  return `${count} technologies sélectionnées sur 30.`
+  if (count === 1) return `1 technologie sélectionnée sur ${MAX_PROFILE_SKILLS}.`
+  return `${count} technologies sélectionnées sur ${MAX_PROFILE_SKILLS}.`
 })
 
 watch(knownSkills, (catalog) => {
@@ -104,6 +104,7 @@ const suggestion = `mailto:collectif@mongulu.cm?subject=${encodeURIComponent('Ma
       v-model="model.skills"
       :groups="groups"
       :saving="saving"
+      :max-selections="MAX_PROFILE_SKILLS"
       search-label="Rechercher une technologie"
     />
     <p

@@ -2,7 +2,8 @@
 import type { DeepReadonly } from 'vue'
 import type { LinkedInDetails } from '../../../shared/types/linkedin-review'
 
-const props = defineProps<{ details: DeepReadonly<LinkedInDetails> }>()
+const props = withDefaults(defineProps<{ details: DeepReadonly<LinkedInDetails>, heading?: 'h2' | 'h3' }>(), { heading: 'h2' })
+const subheading = computed(() => props.heading === 'h2' ? 'h3' : 'h4')
 const headingId = useId()
 
 const months: Record<string, string> = {
@@ -56,12 +57,13 @@ const hasContent = computed(() => sections.value.length > 0 || importedValues.va
     :aria-labelledby="headingId"
     class="space-y-4 border-t border-(--mongulu-divider) pt-5"
   >
-    <h2
+    <component
+      :is="heading"
       :id="headingId"
       class="font-display text-2xl font-bold text-default"
     >
       Parcours importé de LinkedIn
-    </h2>
+    </component>
     <dl
       v-if="importedValues.length"
       class="grid gap-x-8 gap-y-3 sm:grid-cols-2"
@@ -83,9 +85,12 @@ const hasContent = computed(() => sections.value.length > 0 || importedValues.va
       :key="section.title"
       class="space-y-2"
     >
-      <h3 class="font-semibold">
+      <component
+        :is="subheading"
+        class="font-semibold"
+      >
         {{ section.title }}
-      </h3>
+      </component>
       <ul class="list-disc space-y-2 ps-5">
         <li
           v-for="(entry, index) in section.entries"

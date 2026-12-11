@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3'
 import { expect, fn } from 'storybook/test'
+import { MAX_PROFILE_SKILLS } from '../../../../layers/mongulu/app/types/profile'
 import ExpertiseStep from '../../app/components/onboarding/ExpertiseStep.vue'
 import { filledInput, sampleSkills, withDraft } from './draft'
 
@@ -50,6 +51,35 @@ export const Optional: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Passer cette étape' }))
     await expect(args.onSkip).toHaveBeenCalledTimes(1)
     await expect(args.onNext).not.toHaveBeenCalled()
+  },
+}
+
+const largeCatalog = Array.from({ length: MAX_PROFILE_SKILLS + 1 }, (_, index) => ({
+  slug: `tech-${index + 1}`,
+  label: `Technologie ${index + 1}`,
+  category: 'langage' as const,
+}))
+
+export const AtSelectionLimit: Story = {
+  args: {
+    modelValue: { ...filledInput, skills: largeCatalog.slice(0, MAX_PROFILE_SKILLS).map(skill => skill.slug) },
+    skills: largeCatalog,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole('searchbox', { name: 'Rechercher une technologie' })
+    const lastChoice = `Technologie ${MAX_PROFILE_SKILLS + 1}`
+    await userEvent.type(search, lastChoice)
+    await expect(await canvas.findByRole('checkbox', { name: lastChoice, exact: true })).toBeDisabled()
+    await userEvent.clear(search)
+    const selectedChoice = `Technologie ${MAX_PROFILE_SKILLS}`
+    await userEvent.type(search, selectedChoice)
+    await userEvent.click(await canvas.findByRole('checkbox', { name: selectedChoice, exact: true }))
+    await userEvent.clear(search)
+    await userEvent.type(search, lastChoice)
+    const available = await canvas.findByRole('checkbox', { name: lastChoice, exact: true })
+    await expect(available).toBeEnabled()
+    await userEvent.click(available)
+    await expect(available).toBeChecked()
   },
 }
 

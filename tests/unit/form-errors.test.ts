@@ -12,10 +12,14 @@ it('convertit les messages par champ pour Nuxt UI', () => {
 
 it('place le focus sur le premier contrôle invalide identifié, même dans un groupe', () => {
   const focus = vi.fn()
-  const querySelector = vi.fn().mockReturnValueOnce({ focus }).mockReturnValueOnce(null)
+  const querySelector = vi.fn().mockReturnValue({ focus })
   const fieldFocus = vi.fn()
-  const getElementById = vi.fn().mockReturnValue({ querySelector, focus: fieldFocus })
+  const preceding = 2
+  const earlier = { focus: fieldFocus, querySelector: vi.fn().mockReturnValue(null), compareDocumentPosition: vi.fn().mockReturnValue(4) }
+  const later = { querySelector, compareDocumentPosition: vi.fn().mockReturnValue(preceding) }
+  const getElementById = vi.fn((id: string) => id === 'display-name' ? earlier : later)
   vi.stubGlobal('document', { getElementById })
+  vi.stubGlobal('Node', { DOCUMENT_POSITION_PRECEDING: preceding })
 
   focusFirstFormError({ errors: [{ message: 'Erreur générale' }, { id: 'role', message: 'Requis' }] })
   expect(getElementById).toHaveBeenCalledWith('role')
@@ -23,7 +27,8 @@ it('place le focus sur le premier contrôle invalide identifié, même dans un g
   expect(focus).toHaveBeenCalledOnce()
   expect(fieldFocus).not.toHaveBeenCalled()
 
-  focusFirstFormError({ errors: [{ id: 'display-name', message: 'Requis' }] })
+  focusFirstFormError({ errors: [{ id: 'role', message: 'Requis' }, { id: 'display-name', message: 'Requis' }] })
   expect(getElementById).toHaveBeenCalledWith('display-name')
   expect(fieldFocus).toHaveBeenCalledOnce()
+  expect(focus).toHaveBeenCalledOnce()
 })

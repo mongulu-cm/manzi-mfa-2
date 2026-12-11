@@ -15,6 +15,7 @@ export const Parcours: Story = {
   play: async ({ canvas }) => {
     const current = canvas.getByText('Parcours', { exact: true }).closest('li')
     await expect(current).toHaveAttribute('aria-current', 'step')
+    await expect(canvas.getByText('Étape 4 sur 5 · Parcours')).not.toHaveAttribute('aria-hidden')
     await expect(canvas.getAllByText('(terminée)')).toHaveLength(3)
   },
 }

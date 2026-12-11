@@ -1,4 +1,4 @@
-import { createSupabaseContext, type SupabaseContext } from '@supabase/server'
+import { AuthError, createSupabaseContext, type SupabaseContext } from '@supabase/server'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LinkedInReviewResponse } from '../../apps/plateforme/shared/types/linkedin-review'
 
@@ -165,12 +165,17 @@ describe('aperçu de l’import LinkedIn', () => {
     expect(upstream).not.toHaveBeenCalled()
   })
 
-  it.each([
-    { result: { data: null, error: null }, statusCode: 429 },
-    { result: { data: null, error: { message: 'private details' } }, statusCode: 503 },
-  ])('respecte le résultat de la réservation', async ({ result, statusCode }) => {
-    rpc.mockResolvedValueOnce(result)
-    await expect(startReview(previewEvent())).rejects.toMatchObject({ statusCode })
+  it('refuse une tentative trop rapprochée sans relancer Apify', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: null })
+    await expect(startReview(previewEvent())).rejects.toMatchObject({ statusCode: 429 })
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
+  it('journalise uniquement le code en cas d’échec de la réservation', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '08006', message: 'private details' } })
+    await expect(startReview(previewEvent())).rejects.toMatchObject({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
+    expect(warn).toHaveBeenCalledExactlyOnceWith({ event: 'linkedin_import_claim_failed', code: '08006' })
     expect(upstream).not.toHaveBeenCalled()
   })
 
@@ -245,12 +250,27 @@ describe('confirmation de l’import LinkedIn', () => {
   })
 
   it('exige une authentification signée et la clé serveur', async () => {
-    vi.mocked(createSupabaseContext).mockResolvedValueOnce({ data: null } as Awaited<ReturnType<typeof createSupabaseContext>>)
+    vi.mocked(createSupabaseContext).mockResolvedValueOnce({
+      data: null,
+      error: new AuthError('private auth details', 'MISSING_CREDENTIALS', 401),
+    })
     await expect(confirmReview(request({}, null))).rejects.toMatchObject({ statusCode: 401 })
     runtimeConfig.mockReturnValueOnce({ ...runtime, supabaseSecretKey: '' })
     await expect(confirmReview(request({}))).rejects.toMatchObject({ statusCode: 503 })
     expect(rpc).not.toHaveBeenCalled()
     expect(upstream).not.toHaveBeenCalled()
+  })
+
+  it('signale une panne du service d’authentification sans exposer de détails', async () => {
+    vi.mocked(createSupabaseContext).mockResolvedValueOnce({
+      data: null,
+      error: new AuthError('private auth details', 'JWKS_FETCH_FAILED', 500),
+    })
+    await expect(confirmReview(request({}))).rejects.toMatchObject({
+      statusCode: 503,
+      statusMessage: 'LinkedIn import unavailable',
+    })
+    expect(rpc).not.toHaveBeenCalled()
   })
 
   it('refuse les reçus mal formés, altérés ou émis pour un autre compte', async () => {

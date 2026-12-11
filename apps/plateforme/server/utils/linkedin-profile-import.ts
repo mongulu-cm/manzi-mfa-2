@@ -11,7 +11,7 @@ export async function requireLinkedInImportUser(event: ImportEvent) {
 
   const authorization = getRequestHeader(event, 'authorization') ?? ''
   const url = config.public.supabaseUrl
-  const { data: context } = await createSupabaseContext(new Request(getRequestURL(event), {
+  const { data: context, error } = await createSupabaseContext(new Request(getRequestURL(event), {
     headers: { authorization },
   }), {
     auth: 'user',
@@ -23,6 +23,7 @@ export async function requireLinkedInImportUser(event: ImportEvent) {
       secretKeys: { default: secret },
     },
   })
+  if ((error?.status ?? 0) >= 500) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
   if (!context?.userClaims?.id) throw createError({ statusCode: 401, statusMessage: 'Authentication required' })
   return { context, profileId: context.userClaims.id, secret }
 }
@@ -40,7 +41,10 @@ export async function reserveLinkedInImport(context: SupabaseContext, profileId:
   const { data: attempt, error } = await context.supabaseAdmin.rpc('claim_linkedin_profile_import', {
     p_profile_id: profileId,
   })
-  if (error) throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
+  if (error) {
+    console.warn({ event: 'linkedin_import_claim_failed', code: error.code })
+    throw createError({ statusCode: 503, statusMessage: 'LinkedIn import unavailable' })
+  }
   if (!attempt) throw createError({ statusCode: 429, statusMessage: 'LinkedIn import temporarily unavailable' })
   return attempt
 }
