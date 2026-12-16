@@ -11,6 +11,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [member: DirectoryMember] }>()
 const career = computed(() => [props.member.headline, props.member.company_or_school].filter(Boolean).join(' · '))
+const confirmation = useTemplateRef('confirmation')
+
+// Le bouton disparaît après la sélection. Respecter un déplacement du focus pendant la requête.
+watch(() => props.member.selected, (selected) => {
+  if (selected && document.activeElement === document.body) confirmation.value?.focus()
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -69,6 +75,8 @@ const career = computed(() => [props.member.headline, props.member.company_or_sc
     <template v-if="viewerRole === 'mentee' && member.role === 'mentor'">
       <p
         v-if="member.selected"
+        ref="confirmation"
+        tabindex="-1"
         role="status"
         class="m-0 font-semibold text-primary"
       >

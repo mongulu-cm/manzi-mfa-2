@@ -168,6 +168,10 @@ useSeoMeta({
         <dd>Jusqu’à son remplacement ou à l’effacement des données du site dans votre navigateur ; aucune expiration automatique configurée par le module</dd>
       </div>
       <div>
+        <dt>Choix de mentor (identifiants du mentoré et du mentor, date du choix)</dt>
+        <dd>Chaque choix est conservé tant que les deux comptes existent. La suppression de l’un des comptes efface automatiquement ce choix.</dd>
+      </div>
+      <div>
         <dt>Offres d’emploi publiées</dt>
         <dd>Tant que le compte de leur auteur existe ; suppression avec le compte. Suppression immédiate lorsque l’auteur supprime l’offre. Une offre clôturée ou retirée n’est plus visible des autres utilisateurs</dd>
       </div>
@@ -193,7 +197,7 @@ useSeoMeta({
       >documentation Workers Logs</ULink> précise les durées propres à ce service. Elles peuvent évoluer avec l’offre du prestataire. Contactez-nous pour connaître les conditions applicables à une demande particulière.
     </p>
     <p>
-      Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil et les offres d’emploi associés ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
+      Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte efface le profil, les offres d’emploi publiées et les choix de mentor associés à ce compte. Des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
     </p>
     <h2 id="section-9">
       9. Cookies et stockage local

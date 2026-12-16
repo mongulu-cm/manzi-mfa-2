@@ -42,6 +42,8 @@ function paginate(page: number) {
 
     <div
       ref="results"
+      role="region"
+      aria-label="Résultats de la recherche"
       tabindex="-1"
       class="space-y-4"
     >
@@ -63,7 +65,7 @@ function paginate(page: number) {
         />
         <UButton
           label="Réessayer"
-          @click="emit('paginate', page)"
+          @click="paginate(page)"
         />
       </div>
       <p

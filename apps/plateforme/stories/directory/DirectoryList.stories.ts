@@ -23,7 +23,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Mentore: Story = {
+export const VueMentore: Story = {
+  name: 'Vue du mentoré',
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getAllByRole('button', { name: /Choisir/ })).toHaveLength(1)
     await userEvent.click(canvas.getByRole('button', { name: /Choisir ce mentor, Amina/ }))
@@ -35,6 +36,7 @@ export const Mentore: Story = {
   },
 }
 export const Mentor: Story = {
+  name: 'Vue du mentor',
   args: { viewerRole: 'mentor', members: [mentor] },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: /Choisir/ })).toBeNull()
@@ -48,6 +50,7 @@ export const Erreur: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Réessayer' }))
     await expect(args.onPaginate).toHaveBeenCalledWith(1)
+    await expect(canvas.getByRole('region', { name: 'Résultats de la recherche' })).toHaveFocus()
   },
 }
 export const SelectionEnCours: Story = { args: { selecting: mentor.id } }
