@@ -30,7 +30,7 @@ Notre contact pour la confidentialité et l’exercice de vos droits est [collec
 
 Cette politique couvre la vitrine à l’adresse https://manzi-mfa-2.mongulu.cm et la plateforme à l’adresse https://app.manzi-mfa-2.mongulu.cm, ainsi que vos demandes relatives à ces sites.
 
-La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche les offres des membres. Vous pouvez consulter et modifier vos informations depuis Mon profil, gérer vos publications depuis Mes offres et vous déconnecter depuis le menu du compte. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
+La plateforme permet de se connecter avec LinkedIn. La première connexion crée automatiquement un compte Manzi-mfa ; les suivantes permettent de retrouver ce compte. À la première connexion, un parcours vous invite à compléter votre profil de mentorat. L’accueil connecté affiche l’annuaire des membres. Les offres d’emploi restent accessibles depuis la rubrique Offres. Vous pouvez consulter et modifier vos informations depuis Mon profil, gérer vos publications depuis Mes offres et vous déconnecter depuis le menu du compte. Les sites ne proposent ni dépôt de CV, ni réservation, ni messagerie, ni paiement.
 
 Avant l’ouverture de nouvelles fonctions, cette politique sera actualisée pour expliquer les données concernées, leurs finalités, leurs destinataires et leurs durées de conservation.
 

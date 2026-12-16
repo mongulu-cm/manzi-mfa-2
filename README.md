@@ -9,7 +9,7 @@ Le dépôt contient deux applications Nuxt 4 et une Layer Mongulu commune :
 | `apps/vitrine` | https://manzi-mfa-2.mongulu.cm | SSR, contenu indexable | `manzi-mfa-2` |
 | `apps/plateforme` | https://app.manzi-mfa-2.mongulu.cm | SPA, sans indexation | `manzi-mfa-2-app` |
 
-La plateforme propose une connexion LinkedIn OIDC sur `/login`. La première connexion crée le compte et le profil Supabase. Après la création du profil de mentorat, `/` ouvre le catalogue `/offres`. Les membres accèdent à leurs publications dans `/mes-offres` et à leurs informations dans `/profil`. Le menu du compte donne accès à la déconnexion. L’e-mail reste dans Supabase Auth et la table des profils est lisible par leur propriétaire.
+La plateforme propose une connexion LinkedIn OIDC sur `/login`. La première connexion crée le compte et le profil Supabase. Après la création du profil de mentorat, `/` ouvre l’annuaire `/annuaire`. Les membres accèdent aux offres dans `/offres`, à leurs publications dans `/mes-offres` et à leurs informations dans `/profil`. Le menu du compte donne accès à la déconnexion. L’e-mail reste dans Supabase Auth et la table des profils est lisible par leur propriétaire.
 
 ## Diagnostic des erreurs
 

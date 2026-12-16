@@ -35,7 +35,7 @@ const emit = defineEmits<{ connect: [] }>()
             </h1>
           </template>
           <template #description>
-            {{ continuing ? 'Retrouvez la page demandée après votre connexion.' : 'Accédez aux offres et à votre profil de mentorat.' }}
+            {{ continuing ? 'Retrouvez la page demandée après votre connexion.' : 'Découvrez les mentors du collectif dans l’annuaire.' }}
           </template>
           <template #providers>
             <UAlert
@@ -70,7 +70,7 @@ const emit = defineEmits<{ connect: [] }>()
               id="login-registration"
               class="mt-3 text-center text-caption text-pretty text-muted"
             >
-              À votre première connexion, votre compte est créé automatiquement. Complétez ensuite votre profil pour accéder aux offres.
+              À votre première connexion, votre compte est créé automatiquement. Complétez ensuite votre profil pour accéder à l’annuaire.
             </p>
           </template>
           <template #footer>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { memberDestination, rememberMemberDestination, takeMemberDestination } from '../utils/member-destination'
+import { memberDestination, memberHome, rememberMemberDestination, takeMemberDestination } from '../utils/member-destination'
 
 definePageMeta({ layout: false })
 
@@ -23,7 +23,7 @@ useSeoMeta({ title: 'Se connecter — Manzi-mfa', robots: 'noindex, nofollow' })
 <template>
   <AuthLoginWelcome
     :site-url="config.public.siteUrl"
-    :continuing="memberDestination(route.query.retour) !== '/offres'"
+    :continuing="memberDestination(route.query.retour) !== memberHome"
     :loading="auth.state.signingIn"
     :unavailable="!auth.state.configured"
     :error="auth.state.actionError || auth.state.sessionError"

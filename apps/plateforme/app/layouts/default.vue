@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { memberEntry, memberSection, takeMemberDestination } from '../utils/member-destination'
+import { memberEntry, memberHome, memberSection, takeMemberDestination } from '../utils/member-destination'
 import { isOnboardingPath } from '../utils/profile-draft'
 
 const route = useRoute()
@@ -55,7 +55,7 @@ async function logout() {
     <header class="border-b border-(--mongulu-divider) bg-white">
       <div class="mx-auto flex min-h-16 max-w-(--ui-container) items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
         <BrandIdentity
-          to="/offres"
+          :to="memberHome"
           class="gap-2 [&_img]:size-11"
         />
         <AuthMemberAccountMenu
