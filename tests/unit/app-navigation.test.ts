@@ -55,6 +55,23 @@ describe('composable useAppNavigation', () => {
     expect(nav.getLoginUrl()).toBe(`https://${appHost}/login`)
   })
 
+  it.each([
+    ['84ab3718', 'codex/21-annuaire-membres'],
+    ['fea0b157', 'Codex/21-annuaire-membres'],
+    ['84ab3718-codex-21-annuaire-membres', ''],
+    ['codex-21-annuaire-membres', 'autre-branche'],
+  ])('ouvre la plateforme stable depuis la vitrine %s', (prefix, previewBranch) => {
+    vi.stubGlobal('useRequestURL', () => new URL(`https://${prefix}.manzi-mfa-2.mongulu.cm`))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewBranch } }))
+    expect(useAppNavigation().getLoginUrl()).toBe('https://codex-21-annuaire-membres.app.manzi-mfa-2.mongulu.cm/login')
+  })
+
+  it.each([undefined, '', 'a'.repeat(64)])('ne renvoie pas vers la production si la branche est indisponible (%s)', (previewBranch) => {
+    vi.stubGlobal('useRequestURL', () => new URL('https://84ab3718.manzi-mfa-2.mongulu.cm'))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewBranch, appUrl: 'https://app.manzi-mfa-2.mongulu.cm' } }))
+    expect(useAppNavigation().isAppConfigured.value).toBe(false)
+  })
+
   it.each([undefined, '', 'not-a-valid-url', 'ftp://app.example.com'])('fournit le lien de contact pour une configuration inutilisable : %s', (appUrl) => {
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { appUrl } }))
 
