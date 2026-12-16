@@ -59,11 +59,21 @@ describe('composable useAppNavigation', () => {
     ['84ab3718', 'codex/21-annuaire-membres'],
     ['fea0b157', 'Codex/21-annuaire-membres'],
     ['84ab3718-codex-21-annuaire-membres', ''],
+    ['84ab3718-codex-21-annuaire-membres', 'autre-branche'],
     ['codex-21-annuaire-membres', 'autre-branche'],
   ])('ouvre la plateforme stable depuis la vitrine %s', (prefix, previewBranch) => {
     vi.stubGlobal('useRequestURL', () => new URL(`https://${prefix}.manzi-mfa-2.mongulu.cm`))
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewBranch } }))
     expect(useAppNavigation().getLoginUrl()).toBe('https://codex-21-annuaire-membres.app.manzi-mfa-2.mongulu.cm/login')
+  })
+
+  it.each([
+    ['84ab3718-feature', '84AB3718/feature'],
+    ['84ab3718', '84ab3718'],
+  ])('préserve le nom stable %s même s’il ressemble à un déploiement', (prefix, previewBranch) => {
+    vi.stubGlobal('useRequestURL', () => new URL(`https://${prefix}.manzi-mfa-2.mongulu.cm`))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewBranch } }))
+    expect(useAppNavigation().getLoginUrl()).toBe(`https://${prefix}.app.manzi-mfa-2.mongulu.cm/login`)
   })
 
   it.each([undefined, '', 'a'.repeat(64)])('ne renvoie pas vers la production si la branche est indisponible (%s)', (previewBranch) => {
