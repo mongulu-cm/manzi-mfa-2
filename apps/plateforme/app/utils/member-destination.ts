@@ -3,15 +3,15 @@ import { isJobOfferId } from './job-offers'
 const home = '/offres'
 const origin = 'https://plateforme.invalid'
 const storageKey = 'manzi:oauth-destination'
-const memberPaths = new Set([home, '/offres/publier', '/mes-offres', '/profil'])
+const memberPaths = new Set([home, '/offres/publier', '/mes-offres', '/annuaire', '/profil'])
 const offerPrefix = '/offres/'
 
 export function normalizedMemberPath(path: string): string {
   return path.replace(/\/+$/, '').toLowerCase() || '/'
 }
 
-const memberSections = new Map<string, '/offres' | '/mes-offres' | '/profil'>([
-  ['/', home], [home, home], ['/profil', '/profil'], ['/mes-offres', '/mes-offres'], ['/offres/publier', '/mes-offres'],
+const memberSections = new Map<string, '/offres' | '/mes-offres' | '/annuaire' | '/profil'>([
+  ['/', home], [home, home], ['/annuaire', '/annuaire'], ['/profil', '/profil'], ['/mes-offres', '/mes-offres'], ['/offres/publier', '/mes-offres'],
 ])
 
 export function memberSection(path: string, origin?: unknown) {

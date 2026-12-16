@@ -231,6 +231,16 @@ La contrainte `profiles_onboarded_complete` exige un rôle et un nom pour chaque
 
 Tests : `tests/unit/profile-completion.test.ts` et `profile-draft.test.ts`, stories `apps/plateforme/stories/onboarding/` et `profile/`, pgTAP `supabase/tests/tech_skills.test.sql` et `complete_profile.test.sql`, scénarios E2E « F-003 » de `tests/e2e/sites.test.mjs`.
 
+## Annuaire et sélection d’un mentor (F-005)
+
+Sur `/annuaire`, les mentorés voient les mentors et les autres mentorés. Les mentors voient les autres mentors. Seuls les profils complets et actifs peuvent consulter l’annuaire ou y apparaître. Le rôle choisi à la création du profil ne peut plus être modifié par le membre après validation.
+
+`public.search_members` vérifie l’identité Supabase et lit le rôle en base. La recherche porte sur le nom, le métier, l’entreprise ou l’école et les libellés des technologies. Elle ignore la casse. Les mentors apparaissent en premier, puis les mentorés, par nom et identifiant. La plateforme affiche 12 profils par page. La table `profiles` reste accessible à son seul propriétaire côté client.
+
+Le bouton « Choisir ce mentor » appelle `public.select_mentor`. La fonction vérifie les deux profils et enregistre une seule ligne par paire `(mentee_id, mentor_id)` dans `public.mentor_selections`. Un mentoré peut choisir plusieurs mentors. Seul le demandeur retrouve ses choix dans l’annuaire. Pour Quick Chat et Realtime Chat, le serveur pourra utiliser cette paire après vérification de l’identité des participants et de leur éligibilité. Le choix seul ne crée ni réservation ni message.
+
+Publier la nouvelle notice de confidentialité et informer les membres existants de la visibilité des profils de mentorés avant d’appliquer `*_member_directory.sql`, puis déployer la plateforme. Les codes Sentry `member_directory_unavailable` et `mentor_selection_unavailable` distinguent un échec de recherche d’un échec de sélection sans inclure la recherche ou le profil. Vérifier les autorisations avec `npm run test:db` et le parcours avec `npm run test:e2e`.
+
 ## Notifications email (F-008)
 
 Le module `apps/plateforme/server/notifications/` envoie au mentor et au mentoré un email lors de la création ou de la modification d’un Quick Chat. Il ne lit pas la base pour reconstituer l’échange : l’appelant (F-007) fournit un événement complet, avec les adresses lues côté serveur dans Supabase Auth, et une `version` incrémentée à chaque modification. Spécification : `docs/superpowers/specs/2026-10-23-f-008-notifications-email-design.md`.

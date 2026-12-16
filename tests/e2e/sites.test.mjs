@@ -233,6 +233,50 @@ async function mockAuth(page, options = {}) {
   return calls
 }
 
+test('F-005 : un mentoré trouve son mentor, réessaie après erreur et retrouve son choix', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 844 } })
+  try {
+    await mockAuth(page, { savedProfile: { role: 'mentee' } })
+    const mentor = {
+      id: 'f0050000-0000-0000-0000-000000000003', display_name: 'Amina N.', role: 'mentor',
+      headline: 'Architecte cloud', company_or_school: 'Mongulu', years_of_experience: 8,
+      avatar_url: null, skills: ['Docker'], selected: false, bio: null,
+    }
+    let attempts = 0
+    await page.route('https://supabase.test.invalid/rest/v1/rpc/search_members*', async (route) => {
+      const { p_query: query } = route.request().postDataJSON()
+      await route.fulfill({ json: !query || query === 'Docker' ? [mentor] : [] })
+    })
+    await page.route('https://supabase.test.invalid/rest/v1/rpc/select_mentor', async (route) => {
+      assert.deepEqual(route.request().postDataJSON(), { p_mentor_id: mentor.id })
+      if (!attempts++) return route.fulfill({ status: 403, json: { message: 'private-detail' } })
+      mentor.selected = true
+      await route.fulfill({ status: 204 })
+    })
+    await page.goto(`${appUrl}/login`)
+    await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
+    await platformNav(page).getByRole('link', { name: 'Annuaire' }).click()
+    await page.getByRole('heading', { name: mentor.display_name }).waitFor()
+    await assertNoOverflowOrSeriousViolation(page)
+    const search = page.getByRole('searchbox')
+    await search.fill('Python')
+    await search.press('Enter')
+    await page.getByText(/Aucun profil trouvé/).waitFor()
+    await search.fill('Docker')
+    await search.press('Enter')
+    const choose = page.getByRole('button', { name: /Choisir ce mentor/ })
+    await choose.click()
+    await page.getByText(/Sélection impossible/).waitFor()
+    assert.doesNotMatch(await page.locator('main').textContent(), /private-detail/)
+    await choose.click()
+    await page.getByText('Mentor sélectionné').waitFor()
+    await page.reload()
+    await page.getByText('Mentor sélectionné').waitFor()
+    assert.equal(attempts, 2)
+  }
+  finally { await page.close() }
+}, { timeout: 60_000 })
+
 test('F-009 : l’auteur retrouve puis supprime son offre depuis Mes offres', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 900 } })
   const errors = []

@@ -6,17 +6,14 @@ defineProps<{ role: UserRole | null }>()
 
 <template>
   <div class="space-y-2 text-sm text-default">
-    <p
-      v-if="role === 'mentor'"
-      class="text-pretty"
-    >
-      Si votre profil de mentor est actif, les membres connectés peuvent voir votre nom, votre photo, votre métier, votre entreprise ou école, vos années d’expérience et vos compétences.
+    <p v-if="role === 'mentor'">
+      Si votre profil de mentor est actif, les mentors et les mentorés peuvent le consulter dans l’annuaire.
     </p>
-    <p
-      v-else
-      class="text-pretty"
-    >
-      Votre profil de mentoré est privé et consultable dans votre espace.
+    <p v-else>
+      Si votre profil de mentoré est actif, seuls les autres mentorés peuvent le consulter dans l’annuaire.
+    </p>
+    <p class="text-pretty">
+      L’annuaire affiche votre nom, votre rôle, votre photo, votre métier, votre entreprise ou école, vos années d’expérience, vos compétences et votre présentation.
     </p>
     <p>Votre adresse e-mail et votre lien LinkedIn restent privés.</p>
   </div>
