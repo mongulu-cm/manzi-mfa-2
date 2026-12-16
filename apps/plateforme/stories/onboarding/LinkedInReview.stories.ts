@@ -90,4 +90,7 @@ const emptyPreview = {
 }
 export const SparseMentee: Story = {
   args: { role: 'mentee', preview: emptyPreview, modelValue: linkedInReviewEdits(emptyPreview) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/seuls les autres mentorés/)).toBeVisible()
+  },
 }

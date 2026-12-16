@@ -8,6 +8,7 @@ describe('destination après connexion à la plateforme', () => {
     expect(memberDestination('/offres/8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11#job-offer-title')).toBe('/offres/8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11#job-offer-title')
     expect(memberDestination('/offres?type=stage')).toBe('/offres?type=stage')
     expect(memberDestination('/mes-offres')).toBe('/mes-offres')
+    expect(memberDestination('/annuaire')).toBe('/annuaire')
     expect(memberDestination('/profil/')).toBe('/profil')
   })
 
@@ -28,6 +29,7 @@ describe('destination après connexion à la plateforme', () => {
     expect(memberSection('/OFFRES/')).toBe('/offres')
     expect(memberSection('/profil/')).toBe('/profil')
     expect(memberSection('/mes-offres')).toBe('/mes-offres')
+    expect(memberSection('/annuaire')).toBe('/annuaire')
     expect(memberSection('/offres/publier')).toBe('/mes-offres')
     expect(memberSection('/offres/8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11')).toBe('/offres')
     expect(memberSection('/offres/8f14e45f-ceea-4672-8b8b-1d2a4c0f9a11', 'mes-offres')).toBe('/mes-offres')

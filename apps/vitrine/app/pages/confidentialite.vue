@@ -21,7 +21,7 @@ useSeoMeta({
     </h1>
     <!-- Texte public issu de PRIVACY.md ; le test E2E vérifie la parité du HTML SSR. -->
     <p>
-      <strong>Version du 11 décembre 2026.</strong>
+      <strong>Version du 16 décembre 2026.</strong>
     </p>
     <p>
       Le Collectif Mongulu explique ici comment les informations sont traitées lors de la consultation de Manzi-mfa et des échanges avec le collectif. Pour toute question ou demande concernant vos données, écrivez à <ULink
@@ -235,7 +235,7 @@ useSeoMeta({
       11. Sécurité
     </h2>
     <p>
-      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. Un mentor dont le profil est complet et actif est visible des autres utilisateurs connectés : nom, photo, métier, entreprise ou école, années d’expérience, technologies et, le cas échéant, présentation ; son adresse e-mail et son lien LinkedIn restent privés. Le profil d’un mentoré n’est lisible que par lui-même. Chaque utilisateur ne peut compléter ou modifier que son propre profil. Seul un membre dont le profil est complet et actif peut publier une offre d’emploi, et uniquement en son propre nom ; seul l’auteur d’une offre peut la supprimer.
+      Les deux sites utilisent HTTPS, qui chiffre les échanges entre votre navigateur et le point de terminaison du service. Cloudflare fournit l’hébergement et les protections techniques du trafic. Les profils ne sont pas publics. L’annuaire est réservé aux membres dont le profil est complet et actif. Les mentorés voient les autres mentorés et les mentors. Les mentors voient uniquement les autres mentors. L’annuaire affiche le nom, le rôle, la photo, le métier, l’entreprise ou l’école, les années d’expérience, les technologies et la présentation, selon les informations disponibles. L’adresse e-mail et le lien LinkedIn restent privés. Quand un mentoré choisit un mentor, nous enregistrons leurs identifiants et la date du choix pour préparer la mise en relation. Seul le mentoré peut consulter ses choix. Ils sont supprimés dès que l’un des deux comptes est supprimé. Chaque utilisateur ne peut compléter ou modifier que son propre profil. Seul un membre dont le profil est complet et actif peut publier une offre d’emploi, et uniquement en son propre nom ; seul l’auteur d’une offre peut la supprimer.
     </p>
     <p>
       Aucun système ne garantit une sécurité absolue. Si vous constatez une divulgation ou un problème concernant vos données, signalez-le à collectif@mongulu.cm en évitant de communiquer davantage d’informations sensibles que nécessaire.
