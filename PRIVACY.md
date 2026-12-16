@@ -11,10 +11,10 @@ Le Collectif Mongulu explique ici comment les informations sont traitées lors d
 | Responsable | Collectif Mongulu — collectif@mongulu.cm |
 | Service | Manzi-mfa facilite l’accès à l’emploi IT grâce à un échange avec un senior ; cette fonctionnalité n’est pas encore ouverte sur les sites |
 | Sites concernés | https://manzi-mfa-2.mongulu.cm et https://app.manzi-mfa-2.mongulu.cm |
-| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, rôle et informations professionnelles du profil, offres d’emploi publiées et leur moyen de candidature, session locale, préférence d’affichage et courriels |
+| Données | Informations techniques, identifiant de compte, nom, e-mail, URL de photo, rôle et informations professionnelles du profil, identifiants du mentoré et du mentor et date du choix, offres d’emploi publiées et leur moyen de candidature, session locale, préférence d’affichage et courriels |
 | Utilisation | Affichage des pages et du profil, création du profil, consultation de l’annuaire et sélection de mentors, publication et consultation d’offres d’emploi entre membres, connexion et maintien de session, sécurité, diagnostic et réponse à vos demandes |
 | Prestataires | Cloudflare pour les sites, Supabase pour les comptes et profils, LinkedIn pour la connexion et les photos, Apify et l’acteur HarvestAPI pour l’import demandé, Sentry pour le diagnostic des erreurs |
-| Conservation | Compte, profil et offres publiées tant que le compte existe ; session jusqu’à déconnexion ou effacement local ; journaux Workers : 3 ou 7 jours selon l’offre ; préférence locale jusqu’à son effacement ; correspondance pendant le traitement de la demande et la durée nécessaire à sa justification |
+| Conservation | Compte, profil et offres publiées tant que le compte existe. Choix de mentor tant que les deux comptes existent. Session jusqu’à déconnexion ou effacement local ; journaux Workers : 3 ou 7 jours selon l’offre ; préférence locale jusqu’à son effacement ; correspondance pendant le traitement de la demande et la durée nécessaire à sa justification |
 | Droits | Accès, rectification, effacement et autres droits selon la législation applicable ; demande par courriel au collectif |
 | Cadre juridique | Les règles de protection des données applicables au traitement, notamment le droit camerounais et, lorsque ses critères territoriaux sont remplis, le RGPD |
 
@@ -100,6 +100,7 @@ Les transferts doivent respecter les conditions du droit applicable. Lorsque le 
 | Journaux d’exécution dans Cloudflare Workers Logs | Selon la documentation du prestataire à la date de cette version : 3 jours en offre Free et 7 jours en offre Paid ; suppression à l’expiration de la rétention de l’offre |
 | Autres informations de trafic et de sécurité traitées par Cloudflare | Selon les finalités techniques, les obligations et les règles de conservation du prestataire ; la rétention des journaux Workers ne s’applique pas automatiquement à ces autres données |
 | Préférence locale `nuxt-color-mode`, lorsqu’elle est mémorisée | Jusqu’à son remplacement ou à l’effacement des données du site dans votre navigateur ; aucune expiration automatique configurée par le module |
+| Choix de mentor (identifiants du mentoré et du mentor, date du choix) | Chaque choix est conservé tant que les deux comptes existent. La suppression de l’un des comptes efface automatiquement ce choix. |
 | Offres d’emploi publiées | Tant que le compte de leur auteur existe ; suppression avec le compte. Suppression immédiate lorsque l’auteur supprime l’offre. Une offre clôturée ou retirée n’est plus visible des autres utilisateurs |
 | Correspondance et demandes d’exercice de droits | Pendant le traitement de la demande, puis uniquement pendant la durée nécessaire à la preuve de son traitement, à une obligation légale ou à la défense d’un droit ; suppression lorsque ces besoins cessent |
 | Justificatif d’identité éventuellement nécessaire | Seulement le temps nécessaire à la vérification, sauf obligation légale de conservation |
@@ -108,7 +109,7 @@ Les [durées de rétention Sentry](https://docs.sentry.io/security-legal-pii/sec
 
 La [documentation Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) précise les durées propres à ce service. Elles peuvent évoluer avec l’offre du prestataire. Contactez-nous pour connaître les conditions applicables à une demande particulière.
 
-Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte supprime le profil et les offres d’emploi associés ; des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
+Le compte et son profil sont conservés tant que le compte existe. Pour demander leur suppression ou leur rectification, écrivez à collectif@mongulu.cm. La suppression du compte efface le profil, les offres d’emploi publiées et les choix de mentor associés à ce compte. Des sauvegardes ou journaux peuvent rester conservés selon les règles du prestataire et les obligations applicables. Aucun CV, réservation ou paiement n’est collecté par les fonctions actuelles.
 
 ### 9. Cookies et stockage local
 
