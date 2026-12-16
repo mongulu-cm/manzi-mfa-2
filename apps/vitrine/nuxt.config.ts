@@ -12,7 +12,11 @@ export default defineNuxtConfig({
   },
   css: ['~/assets/css/vitrine.css'],
   runtimeConfig: {
-    public: { appUrl: 'https://app.manzi-mfa-2.mongulu.cm', sentry: { app: 'vitrine' } },
+    public: {
+      appUrl: 'https://app.manzi-mfa-2.mongulu.cm',
+      previewBranch: process.env.WORKERS_CI_BRANCH || '',
+      sentry: { app: 'vitrine' },
+    },
   },
   compatibilityDate: '2026-10-01',
   nitro: {

@@ -14,16 +14,28 @@ export function resolveAppUrl(baseUrl: string | undefined | null, path: string =
   }
 }
 
+function customAppBase(host: string, branch: string | undefined): string | undefined {
+  const domain = 'manzi-mfa-2.mongulu.cm'
+  if (host === domain) return `https://app.${domain}`
+  const preview = /^([a-z0-9-]+)\.manzi-mfa-2\.mongulu\.cm$/.exec(host)?.[1]
+  if (!preview) return undefined
+
+  // Les identifiants de déploiement diffèrent entre les deux Workers.
+  // Seul le nom stable de la branche est commun à la vitrine et à la plateforme.
+  const deployment = /^[a-f0-9]{8}(?:-(.+))?$/.exec(preview)
+  const name = deployment
+    ? deployment[1] || branch?.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+    : preview
+  if (!name || name.length > 63) return ''
+  return `https://${name}.app.${domain}`
+}
+
 export function useAppNavigation() {
   const config = useRuntimeConfig()
   const supportEmail = 'collectif@mongulu.cm'
   const { hostname } = useRequestURL()
-  const customHost = /^(?:([a-z0-9-]+)\.)?manzi-mfa-2\.mongulu\.cm$/.exec(hostname)
+  const customAppUrl = customAppBase(hostname, config.public.previewBranch)
   const workersName = /^((?:[a-z0-9-]+-)?manzi-mfa-2)\.mongulu\.workers\.dev$/.exec(hostname)?.[1]
-  const previewPrefix = customHost?.[1] ? `${customHost[1]}.` : ''
-  const customAppUrl = customHost
-    ? `https://${previewPrefix}app.manzi-mfa-2.mongulu.cm`
-    : undefined
   const workersAppUrl = workersName ? `https://${workersName}-app.mongulu.workers.dev` : undefined
   const appBaseUrl = customAppUrl ?? workersAppUrl ?? config.public.appUrl
 

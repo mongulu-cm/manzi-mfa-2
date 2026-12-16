@@ -139,7 +139,7 @@ Chemins surveillés, relatifs à la racine Git :
 
 Un changement dans la Layer ou les dépendances déclenche donc les deux builds. Les deux Workers disposent de l'observabilité et de previews activées sur leur domaine personnalisé.
 
-Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. En production, elle ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
+Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. Chaque Worker a son propre identifiant de déploiement. Depuis une URL de vitrine à huit caractères hexadécimaux, la vitrine utilise donc le nom de branche fourni par `WORKERS_CI_BRANCH` à la compilation pour viser l’URL stable de la plateforme. Pour un nom personnalisé, définir `NUXT_PUBLIC_PREVIEW_BRANCH` sur la vitrine. Sans nom exploitable, la vitrine affiche le lien de contact. En production, elle ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
 
 Les alias `workers.dev` de production et de preview de la vitrine sont désactivés dans Wrangler. Si un alias de preview est activé, ses liens de connexion visent `https://<nom-preview>-manzi-mfa-2-app.mongulu.workers.dev/login`. Pour tester OAuth depuis cet alias plateforme, se reporter aux URL de retour Supabase ci-dessous.
 
