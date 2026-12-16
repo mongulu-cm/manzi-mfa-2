@@ -22,10 +22,9 @@ function customAppBase(host: string, branch: string | undefined): string | undef
 
   // Les identifiants de déploiement diffèrent entre les deux Workers.
   // Seul le nom stable de la branche est commun à la vitrine et à la plateforme.
-  const deployment = /^[a-f0-9]{8}(?:-(.+))?$/.exec(preview)
-  const name = deployment
-    ? deployment[1] || branch?.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-    : preview
+  const slug = branch?.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+  const deployment = preview === slug ? null : /^[a-f0-9]{8}(?:-(.+))?$/.exec(preview)
+  const name = deployment ? deployment[1] || slug : preview
   if (!name || name.length > 63) return ''
   return `https://${name}.app.${domain}`
 }

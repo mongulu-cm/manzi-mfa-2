@@ -139,7 +139,17 @@ Chemins surveillés, relatifs à la racine Git :
 
 Un changement dans la Layer ou les dépendances déclenche donc les deux builds. Les deux Workers disposent de l'observabilité et de previews activées sur leur domaine personnalisé.
 
-Depuis l’URL stable `https://<nom-preview>.manzi-mfa-2.mongulu.cm`, la vitrine ouvre `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. Chaque Worker a son propre identifiant de déploiement. Depuis une URL de vitrine à huit caractères hexadécimaux, la vitrine utilise donc le nom de branche fourni par `WORKERS_CI_BRANCH` à la compilation pour viser l’URL stable de la plateforme. Pour un nom personnalisé, définir `NUXT_PUBLIC_PREVIEW_BRANCH` sur la vitrine. Sans nom exploitable, la vitrine affiche le lien de contact. En production, elle ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Les liens de retour de la plateforme utilisent `NUXT_PUBLIC_SITE_URL` : pour une preview, y renseigner l’URL stable de la vitrine correspondante.
+Depuis la vitrine, les liens de connexion d’une preview visent l’adresse stable `https://<nom-preview>.app.manzi-mfa-2.mongulu.cm/login`. Chaque Worker a son propre identifiant de déploiement. La vitrine détermine le nom de la preview à partir du premier segment du domaine.
+
+| Préfixe de la vitrine | Nom utilisé pour la plateforme |
+| --- | --- |
+| Nom stable | Même nom, y compris s’il correspond au nom de branche normalisé et commence par huit caractères hexadécimaux |
+| Identifiant seul (huit caractères hexadécimaux) | Nom de branche normalisé |
+| `<identifiant>-<nom-preview>` distinct du nom de branche normalisé | Nom qui suit l’identifiant, même si la branche configurée diffère |
+
+Workers Builds fournit `WORKERS_CI_BRANCH` à la compilation. Pour une preview nommée manuellement, définir `NUXT_PUBLIC_PREVIEW_BRANCH` sur la vitrine. La vitrine convertit le nom en minuscules, remplace chaque suite de caractères hors de `a-z0-9-` par un tiret et retire les tirets aux extrémités. Ainsi, `codex/21-annuaire-membres` devient `codex-21-annuaire-membres`. Si le nom obtenu est vide ou dépasse 63 caractères, la vitrine affiche le lien de contact.
+
+En production, la vitrine ouvre `https://app.manzi-mfa-2.mongulu.cm/login`. Pour les liens de retour de la plateforme, définir `NUXT_PUBLIC_SITE_URL` sur l’URL stable de la vitrine correspondante.
 
 Les alias `workers.dev` de production et de preview de la vitrine sont désactivés dans Wrangler. Si un alias de preview est activé, ses liens de connexion visent `https://<nom-preview>-manzi-mfa-2-app.mongulu.workers.dev/login`. Pour tester OAuth depuis cet alias plateforme, se reporter aux URL de retour Supabase ci-dessous.
 
