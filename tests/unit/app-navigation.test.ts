@@ -61,7 +61,7 @@ describe('composable useAppNavigation', () => {
     ['84ab3718-codex-21-annuaire-membres', ''],
     ['84ab3718-codex-21-annuaire-membres', 'autre-branche'],
     ['codex-21-annuaire-membres', 'autre-branche'],
-  ])('ouvre la plateforme stable depuis la vitrine %s', (prefix, previewBranch) => {
+  ])('ouvre la plateforme stable depuis la vitrine %s (branche %s)', (prefix, previewBranch) => {
     vi.stubGlobal('useRequestURL', () => new URL(`https://${prefix}.manzi-mfa-2.mongulu.cm`))
     vi.stubGlobal('useRuntimeConfig', () => ({ public: { previewBranch } }))
     expect(useAppNavigation().getLoginUrl()).toBe('https://codex-21-annuaire-membres.app.manzi-mfa-2.mongulu.cm/login')
