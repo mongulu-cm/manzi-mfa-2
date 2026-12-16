@@ -96,7 +96,7 @@ describe('brouillon', () => {
     writeDraft(storage, 'user-a', draft)
     expect(readDraft(storage, 'user-a')).toEqual(draft)
     expect(profileDraftStateKey('user-a')).toBe('profile-draft:user-a')
-    expect(onboardingRedirect('/onboarding/', { is_onboarded: true })).toBe('/offres')
+    expect(onboardingRedirect('/onboarding/', { is_onboarded: true })).toBe('/annuaire')
     expect(readDraft(storage, 'user-b')).toBeNull()
   })
 
@@ -234,7 +234,7 @@ describe('onboardingRedirect', () => {
     ['/', { is_onboarded: false }, '/onboarding'],
     ['/autre', { is_onboarded: false }, '/onboarding'],
     ['/onboarding', { is_onboarded: false }, undefined],
-    ['/onboarding', { is_onboarded: true }, '/offres'],
+    ['/onboarding', { is_onboarded: true }, '/annuaire'],
     ['/', { is_onboarded: true }, undefined],
     ['/', null, undefined],
     ['/onboarding', null, undefined],
@@ -247,6 +247,6 @@ describe('onboardingRedirect', () => {
     const entry = onboardingRedirect(detail.split('?')[0]!, { is_onboarded: false }, { fullPath: detail })
     expect(entry).toEqual({ path: '/onboarding', query: { retour: detail } })
     expect(onboardingRedirect('/OnBoarding/', { is_onboarded: true }, { retour: detail })).toBe(detail)
-    expect(onboardingRedirect('/onboarding/', { is_onboarded: true }, { retour: '//exemple.net/offres' })).toBe('/offres')
+    expect(onboardingRedirect('/onboarding/', { is_onboarded: true }, { retour: '//exemple.net/offres' })).toBe('/annuaire')
   })
 })

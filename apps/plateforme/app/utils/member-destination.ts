@@ -1,9 +1,9 @@
 import { isJobOfferId } from './job-offers'
 
-const home = '/offres'
+export const memberHome = '/annuaire'
 const origin = 'https://plateforme.invalid'
 const storageKey = 'manzi:oauth-destination'
-const memberPaths = new Set([home, '/offres/publier', '/mes-offres', '/annuaire', '/profil'])
+const memberPaths = new Set([memberHome, '/offres', '/offres/publier', '/mes-offres', '/profil'])
 const offerPrefix = '/offres/'
 
 export function normalizedMemberPath(path: string): string {
@@ -11,33 +11,33 @@ export function normalizedMemberPath(path: string): string {
 }
 
 const memberSections = new Map<string, '/offres' | '/mes-offres' | '/annuaire' | '/profil'>([
-  ['/', home], [home, home], ['/annuaire', '/annuaire'], ['/profil', '/profil'], ['/mes-offres', '/mes-offres'], ['/offres/publier', '/mes-offres'],
+  ['/', memberHome], [memberHome, memberHome], ['/offres', '/offres'], ['/profil', '/profil'], ['/mes-offres', '/mes-offres'], ['/offres/publier', '/mes-offres'],
 ])
 
 export function memberSection(path: string, origin?: unknown) {
   const canonical = normalizedMemberPath(path)
   const section = memberSections.get(canonical)
   if (section) return section
-  if (canonical.startsWith(offerPrefix)) return origin === 'mes-offres' ? '/mes-offres' : home
+  if (canonical.startsWith(offerPrefix)) return origin === 'mes-offres' ? '/mes-offres' : '/offres'
   return null
 }
 
 /** Le retour cible une route membre connue, jamais un nouveau départ OAuth. */
 export function memberDestination(value?: unknown): string {
-  if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/') || !URL.canParse(value, origin)) return home
+  if (typeof value !== 'string' || value.length > 2048 || !value.startsWith('/') || !URL.canParse(value, origin)) return memberHome
   const url = new URL(value, origin)
-  if (url.origin !== origin) return home
+  if (url.origin !== origin) return memberHome
   const path = normalizedMemberPath(url.pathname)
-  if (path === '/') return `${home}${url.search}${url.hash}`
+  if (path === '/') return `${memberHome}${url.search}${url.hash}`
   if (memberPaths.has(path) || (path.startsWith(offerPrefix) && isJobOfferId(path.slice(offerPrefix.length)))) {
     return `${path}${url.search}${url.hash}`
   }
-  return home
+  return memberHome
 }
 
 export function memberEntry(path: '/login' | '/onboarding', destination?: unknown) {
   const retour = memberDestination(destination)
-  return retour === home ? path : { path, query: { retour } }
+  return retour === memberHome ? path : { path, query: { retour } }
 }
 
 // Le fournisseur revient sur une URL fixe. Le retour ne traverse que l’onglet initiateur.
@@ -55,6 +55,6 @@ export function takeMemberDestination(): string {
     return memberDestination(value)
   }
   catch {
-    return home
+    return memberHome
   }
 }

@@ -5,7 +5,7 @@ import { linkedinProfileUrl, validateProfileCompletion, type UserRole } from '..
 import type { LinkedInReviewConfirmation, LinkedInReviewEdits, LinkedInReviewResponse } from '../../shared/types/linkedin-review'
 import AccessError from '../components/onboarding/AccessError.vue'
 import { linkedInReviewEdits, validateLinkedInReview } from '../components/onboarding/linkedin-review'
-import { memberDestination, memberEntry } from '../utils/member-destination'
+import { memberDestination, memberEntry, memberHome } from '../utils/member-destination'
 import { profileMessages, profileSaveMessage, saveProfile, type ProfileRecord, type ProfileSaveResult } from '../utils/profile'
 import { isManualStep, isOnboardingPath, onboardingSteps, reachableStep, type OnboardingMethod, type OnboardingStep } from '../utils/profile-draft'
 
@@ -164,7 +164,7 @@ async function leaveOnboarding(id: string, title: string) {
     icon: 'i-lucide-circle-check',
     color: 'neutral',
     duration: 7000,
-    actions: destination === '/offres' ? undefined : [{ label: 'Voir les offres', to: '/offres', color: 'neutral', variant: 'outline' }],
+    actions: destination === memberHome ? undefined : [{ label: 'Voir l’annuaire', to: memberHome, color: 'neutral', variant: 'outline' }],
   })
   clearDraft(id)
   await navigateToMemberPage(destination, id)

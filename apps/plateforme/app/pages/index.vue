@@ -11,6 +11,6 @@ await navigateTo(memberDestination(useRoute().fullPath), { replace: true })
     role="status"
     class="text-muted"
   >
-    Ouverture des offres…
+    Ouverture de l’annuaire…
   </p>
 </template>

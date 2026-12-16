@@ -14,18 +14,20 @@ describe('destination après connexion à la plateforme', () => {
 
   it.each([undefined, [], '/', '/login', '/onboarding?etape=role', '/auth/callback', '/api/auth/linkedin',
     'https://example.invalid/offres', '//example.invalid', '/\\example.invalid', '/%2fexample.invalid', '/offres/../login',
-  ].map(value => [value]))('revient au catalogue pour une entrée non valable (%s)', (value) => {
-    expect(memberDestination(value)).toBe('/offres')
+  ].map(value => [value]))('revient à l’annuaire pour une entrée non valable (%s)', (value) => {
+    expect(memberDestination(value)).toBe('/annuaire')
   })
 
   it('transmet le retour entre connexion et onboarding sans encombrer les liens ordinaires', () => {
     expect(memberEntry('/login', '/')).toBe('/login')
+    expect(memberEntry('/login', '/annuaire')).toBe('/login')
+    expect(memberEntry('/login', '/offres')).toEqual({ path: '/login', query: { retour: '/offres' } })
     expect(memberEntry('/onboarding', '/offres/publier')).toEqual({ path: '/onboarding', query: { retour: '/offres/publier' } })
     expect(memberEntry('/login', '/offres?type=stage')).toEqual({ path: '/login', query: { retour: '/offres?type=stage' } })
   })
 
   it('indique la rubrique du catalogue, du profil ou des offres gérées sur les pages correspondantes', () => {
-    expect(memberSection('/')).toBe('/offres')
+    expect(memberSection('/')).toBe('/annuaire')
     expect(memberSection('/OFFRES/')).toBe('/offres')
     expect(memberSection('/profil/')).toBe('/profil')
     expect(memberSection('/mes-offres')).toBe('/mes-offres')
@@ -45,7 +47,7 @@ describe('destination après connexion à la plateforme', () => {
     })
     rememberMemberDestination('/offres?type=stage')
     expect(takeMemberDestination()).toBe('/offres?type=stage')
-    expect(takeMemberDestination()).toBe('/offres')
+    expect(takeMemberDestination()).toBe('/annuaire')
   })
 
   it('permet la connexion quand le stockage est désactivé', () => {
@@ -54,6 +56,6 @@ describe('destination après connexion à la plateforme', () => {
     }
     vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, removeItem: blocked })
     expect(() => rememberMemberDestination('/profil')).not.toThrow()
-    expect(takeMemberDestination()).toBe('/offres')
+    expect(takeMemberDestination()).toBe('/annuaire')
   })
 })

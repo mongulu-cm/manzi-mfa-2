@@ -17,7 +17,7 @@ page.setDefaultTimeout(15_000)
 let stage = 'ouverture'
 
 async function platformScreen(pathname) {
-  if (['/offres', '/onboarding', '/profil'].includes(pathname)) return 'ready'
+  if (['/annuaire', '/onboarding', '/profil'].includes(pathname)) return 'ready'
   if (pathname !== '/login') return 'waiting'
   if (await page.getByRole('alert').count()) throw new Error('oauth_failed')
   return 'waiting'
@@ -47,9 +47,9 @@ function notifyManual(state) {
 }
 async function waitForMemberScreen() {
   await page.getByRole('button', { name: 'Menu du compte' }).waitFor()
-  const offers = page.getByRole('heading', { level: 1, name: 'Offres', exact: true })
+  const home = page.getByRole('heading', { level: 1, name: 'Annuaire', exact: true })
   const profile = page.getByRole('heading', { level: 1, name: 'Mon profil', exact: true })
-  await offers.or(profile).or(page.locator('#onboarding-step-title')).first().waitFor()
+  await home.or(profile).or(page.locator('#onboarding-step-title')).first().waitFor()
 }
 async function linkedinStep(state) {
   if (await page.getByText('The redirect_uri does not match the registered value', { exact: true }).count()) {

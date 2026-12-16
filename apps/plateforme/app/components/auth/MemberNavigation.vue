@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
+import { memberHome } from '../../utils/member-destination'
 
 const props = defineProps<{ active: '/offres' | '/mes-offres' | '/annuaire' | '/profil' | null }>()
 const orientation = ref<'horizontal' | 'vertical'>('horizontal')
@@ -18,9 +19,9 @@ onMounted(() => {
 onUnmounted(() => desktop?.removeEventListener('change', updateOrientation))
 
 const destinations = [
-  { label: 'Accueil', icon: 'i-lucide-house', to: '/offres' },
-  { label: 'Annuaire', icon: 'i-lucide-users', to: '/annuaire' },
-  { label: 'Mes offres', icon: 'i-lucide-briefcase-business', to: '/mes-offres' },
+  { label: 'Annuaire', icon: 'i-lucide-users', to: memberHome },
+  { label: 'Offres', icon: 'i-lucide-briefcase-business', to: '/offres' },
+  { label: 'Mes offres', icon: 'i-lucide-folder-open', to: '/mes-offres' },
   { label: 'Mon profil', icon: 'i-lucide-user-round', to: '/profil' },
 ] as const
 
