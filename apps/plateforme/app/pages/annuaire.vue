@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as Sentry from '@sentry/nuxt'
-import { searchMembers, selectMentor, type DirectoryFilter, type DirectoryMember } from '../utils/directory'
+import { searchMembers, type DirectoryFilter, type DirectoryMember } from '../utils/directory'
 
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({ title: 'Annuaire — Manzi-mfa' })
@@ -12,7 +12,6 @@ const members = ref<DirectoryMember[]>([])
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const page = ref(1)
 const hasNext = ref(false)
-const selection = ref({ pending: '', failed: '' })
 let filter: DirectoryFilter = { query: '', role: null }
 let request = 0
 
@@ -22,7 +21,6 @@ async function load(nextFilter: DirectoryFilter, nextPage = 1) {
   page.value = nextPage
   status.value = 'loading'
   members.value = []
-  selection.value = { pending: '', failed: '' }
   try {
     const result = await searchMembers($supabase, filter, nextPage)
     if (request !== current) return
@@ -44,24 +42,6 @@ watch(viewer, (profile) => {
     members.value = []
   }
 }, { immediate: true, flush: 'sync' })
-
-async function choose(member: DirectoryMember) {
-  const action = selection.value
-  if (action.pending || member.selected) return
-  action.pending = member.id
-  action.failed = ''
-  try {
-    await selectMentor($supabase, member.id)
-    member.selected = true
-  }
-  catch {
-    action.failed = member.id
-    Sentry.captureMessage('mentor_selection_unavailable', { level: 'warning' })
-  }
-  finally {
-    action.pending = ''
-  }
-}
 </script>
 
 <template>
@@ -71,13 +51,10 @@ async function choose(member: DirectoryMember) {
     :viewer-role="viewer.role"
     :members="members"
     :status="status"
-    :selecting="selection.pending"
-    :failed="selection.failed"
     :page="page"
     :has-next="hasNext"
     @search="load"
     @paginate="load(filter, $event)"
-    @select="choose"
   />
   <UAlert
     v-else
