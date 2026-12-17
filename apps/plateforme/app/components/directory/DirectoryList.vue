@@ -9,13 +9,10 @@ const props = defineProps<{
   status: 'loading' | 'ready' | 'error'
   page: number
   hasNext: boolean
-  selecting: string
-  failed: string
 }>()
 const emit = defineEmits<{
   search: [filter: DirectoryFilter]
   paginate: [page: number]
-  select: [member: DirectoryMember]
 }>()
 const showPages = computed(() => props.status === 'ready' && (props.page > 1 || props.hasNext))
 const results = useTemplateRef('results')
@@ -36,7 +33,6 @@ function paginate(page: number) {
     </header>
     <DirectorySearch
       :viewer-role="viewerRole"
-      :disabled="!!selecting"
       @search="emit('search', $event)"
     />
 
@@ -83,13 +79,7 @@ function paginate(page: number) {
           :key="member.id"
           class="min-w-0"
         >
-          <DirectoryCard
-            :member="member"
-            :viewer-role="viewerRole"
-            :selecting="selecting"
-            :failed="failed"
-            @select="emit('select', $event)"
-          />
+          <DirectoryCard :member="member" />
         </li>
       </ul>
       <div
@@ -101,7 +91,6 @@ function paginate(page: number) {
           label="Précédente"
           variant="outline"
           size="lg"
-          :disabled="!!selecting"
           @click="paginate(page - 1)"
         />
         <span>Page {{ page }}</span>
@@ -109,7 +98,6 @@ function paginate(page: number) {
           v-if="hasNext"
           label="Suivante"
           size="lg"
-          :disabled="!!selecting"
           @click="paginate(page + 1)"
         />
       </div>

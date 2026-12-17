@@ -7,7 +7,6 @@ export interface DirectoryMember extends Pick<ProfileRecord, 'id' | 'avatar_url'
   role: MemberRole
   skills: string[]
   bio: string | null
-  selected: boolean
 }
 
 export interface DirectoryFilter {
@@ -25,9 +24,4 @@ export async function searchMembers(client: SupabaseClient | null, filter: Direc
   }).range(start, start + size).returns<DirectoryMember[]>()
   if (!Array.isArray(result?.data) || result.error) throw new Error('member_directory_unavailable')
   return { members: result.data.slice(0, size), hasNext: result.data.length > size }
-}
-
-export async function selectMentor(client: SupabaseClient | null, id: string) {
-  const result = await client?.rpc('select_mentor', { p_mentor_id: id })
-  if (!result || result.error) throw new Error('mentor_selection_unavailable')
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DirectoryFilter, MemberRole } from '../../utils/directory'
 
-defineProps<{ viewerRole: MemberRole, disabled: boolean }>()
+defineProps<{ viewerRole: MemberRole }>()
 const emit = defineEmits<{ search: [filter: DirectoryFilter] }>()
 const query = ref('')
 const role = ref<MemberRole | null>(null)
@@ -42,7 +42,6 @@ function search(value: MemberRole | null) {
       label="Rechercher"
       icon="i-lucide-search"
       class="justify-center"
-      :disabled="disabled"
     />
   </form>
   <div
@@ -58,7 +57,6 @@ function search(value: MemberRole | null) {
       :aria-pressed="role === option.value"
       :variant="role === option.value ? 'solid' : 'outline'"
       size="lg"
-      :disabled="disabled"
       @click="search(option.value)"
     />
   </div>

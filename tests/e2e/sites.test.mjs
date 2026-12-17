@@ -234,25 +234,19 @@ async function mockAuth(page, options = {}) {
   return calls
 }
 
-test('F-005 : un mentoré trouve son mentor, réessaie après erreur et retrouve son choix', async () => {
+test('F-005 : un mentoré ouvre une fiche depuis la carte et retrouve sa recherche', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 844 } })
   try {
     await mockAuth(page, { savedProfile: { role: 'mentee' } })
     const mentor = {
       id: 'f0050000-0000-0000-0000-000000000003', display_name: 'Amina N.', role: 'mentor',
       headline: 'Architecte cloud', company_or_school: 'Mongulu', years_of_experience: 8,
-      avatar_url: null, skills: ['Docker'], selected: false, bio: null,
+      avatar_url: null, skills: ['Docker', 'AWS', 'Linux', 'Git', 'Terraform'],
+      bio: 'Je prépare les étudiants aux entretiens DevOps.',
     }
-    let attempts = 0
     await page.route('https://supabase.test.invalid/rest/v1/rpc/search_members*', async (route) => {
       const { p_query: query } = route.request().postDataJSON()
       await route.fulfill({ json: !query || query === 'Docker' ? [mentor] : [] })
-    })
-    await page.route('https://supabase.test.invalid/rest/v1/rpc/select_mentor', async (route) => {
-      assert.deepEqual(route.request().postDataJSON(), { p_mentor_id: mentor.id })
-      if (!attempts++) return route.fulfill({ status: 403, json: { message: 'private-detail' } })
-      mentor.selected = true
-      await route.fulfill({ status: 204 })
     })
     await page.goto(`${appUrl}/login`)
     await page.getByRole('button', { name: 'Continuer avec LinkedIn' }).click()
@@ -266,17 +260,19 @@ test('F-005 : un mentoré trouve son mentor, réessaie après erreur et retrouve
     await page.getByText(/Aucun profil trouvé/).waitFor()
     await search.fill('Docker')
     await search.press('Enter')
-    const choose = page.getByRole('button', { name: /Choisir ce mentor/ })
-    await choose.click()
-    await page.getByText(/Sélection impossible/).waitFor()
-    assert.doesNotMatch(await page.locator('main').textContent(), /private-detail/)
-    await choose.press('Enter')
-    const confirmation = page.getByText('Mentor sélectionné')
-    await confirmation.waitFor()
-    assert.ok(await confirmation.evaluate(node => node === document.activeElement))
-    await page.reload()
-    await page.getByText('Mentor sélectionné').waitFor()
-    assert.equal(attempts, 2)
+    const name = page.getByRole('heading', { name: mentor.display_name })
+    await name.scrollIntoViewIfNeeded()
+    const box = await name.boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    const dialog = page.getByRole('dialog', { name: /Amina/ })
+    await dialog.getByText(mentor.bio).waitFor()
+    await dialog.getByText('Terraform').waitFor()
+    await assertNoOverflowOrSeriousViolation(page)
+    assert.equal(await page.getByRole('button', { name: /Choisir ce mentor/, includeHidden: true }).count(), 0)
+    await dialog.getByRole('button', { name: /Fermer/ }).click()
+    await dialog.waitFor({ state: 'detached' })
+    assert.equal(await search.inputValue(), 'Docker')
+    await name.waitFor()
   }
   finally { await page.close() }
 }, { timeout: 60_000 })
