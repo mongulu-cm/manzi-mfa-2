@@ -249,6 +249,8 @@ Sur `/annuaire`, les mentorés voient les mentors et les autres mentorés. Les m
 
 Un clic sur la carte ou sur « Voir le profil » ouvre la fiche du membre sans perdre la recherche. La fiche présente la biographie complète et toutes les compétences renvoyées par `public.search_members`.
 
+La sélection d’un mentor est reportée. La migration conserve `public.select_mentor` et la table `public.mentor_selections` pour une future mise en relation. La fonction vérifie l’éligibilité des deux membres et enregistre au plus une ligne par paire de comptes. La consultation d’une fiche ne déclenche aucun appel à cette fonction.
+
 Publier la nouvelle notice de confidentialité et informer les membres existants de la visibilité des profils de mentorés avant d’appliquer `*_member_directory.sql`, puis déployer la plateforme. Le code Sentry `member_directory_unavailable` signale un échec sans inclure la recherche ou le profil. Vérifier les autorisations avec `npm run test:db` et le parcours avec `npm run test:e2e`.
 
 ## Notifications email (F-008)

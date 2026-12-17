@@ -260,10 +260,8 @@ test('F-005 : un mentoré ouvre une fiche depuis la carte et retrouve sa recherc
     await page.getByText(/Aucun profil trouvé/).waitFor()
     await search.fill('Docker')
     await search.press('Enter')
-    const name = page.getByRole('heading', { name: mentor.display_name })
-    await name.scrollIntoViewIfNeeded()
-    const box = await name.boundingBox()
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    const trigger = page.getByRole('button', { name: `Voir le profil, ${mentor.display_name}` })
+    await trigger.click()
     const dialog = page.getByRole('dialog', { name: /Amina/ })
     await dialog.getByText(mentor.bio).waitFor()
     await dialog.getByText('Terraform').waitFor()
@@ -272,7 +270,9 @@ test('F-005 : un mentoré ouvre une fiche depuis la carte et retrouve sa recherc
     await dialog.getByRole('button', { name: /Fermer/ }).click()
     await dialog.waitFor({ state: 'detached' })
     assert.equal(await search.inputValue(), 'Docker')
-    await name.waitFor()
+    // Le centre de la carte, en dehors du libellé du bouton, ouvre aussi la fiche.
+    await page.getByRole('article').filter({ has: trigger }).click()
+    await dialog.getByText(mentor.bio).waitFor()
   }
   finally { await page.close() }
 }, { timeout: 60_000 })
